@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040609" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Tukar Kode Promo — Ultra-HD Studio by kenzz</title>
+  <style>
+    :root {
+      --bg-obsidian: #040609;
+      --glass-panel: rgba(14, 18, 27, 0.88);
+      --cyan: #00f0ff;
+      --indigo: #6366f1;
+      --platinum: #f8fafc;
+      --muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(0, 240, 255, 0.45);
+      --green: #10b981;
+      --green-light: #34d399;
+      --blue-light: #38bdf8;
+      --red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(0, 240, 255, 0.09), transparent 40%),
+        radial-gradient(circle at 82% 80%, rgba(99, 102, 241, 0.12), transparent 45%);
+      color: var(--platinum); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 14px 14px 44px;
+    }
+
+    header {
+      width: 100%; max-width: 680px; display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; margin-bottom: 12px; background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle); border-radius: 16px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 9px; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(99, 102, 241, 0.2));
+      border: 1px solid var(--border-glow); display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title {
+      font-size: 0.96rem; font-weight: 800; letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #ffffff 10%, #00f0ff 65%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-by { font-size: 0.72rem; font-weight: 700; color: var(--cyan); }
+    .user-badge {
+      background: rgba(0, 240, 255, 0.1); color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35); padding: 5px 11px;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+    }
+
+    .page-title-bar {
+      width: 100%; max-width: 680px;
+      background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 15px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back-menu-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .page-name-badge {
+      font-size: 0.84rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(99, 102, 241, 0.22));
+      border: 1px solid var(--border-glow);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .container { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 14px; }
+
+    .promo-hero-card {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(0, 240, 255, 0.14));
+      border: 1.5px solid rgba(0, 240, 255, 0.38);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .gift-circle {
+      width: 56px; height: 56px; border-radius: 18px;
+      background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 55%, #6366f1 100%);
+      color: #020617;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 22px rgba(0, 240, 255, 0.32);
+    }
+    .promo-hero-card h2 { font-size: 1.15rem; font-weight: 900; color: #ffffff; }
+    .promo-hero-card p { font-size: 0.78rem; color: #cbd5e1; max-width: 400px; line-height: 1.45; }
+
+    .card {
+      background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .card h3 { font-size: 0.94rem; font-weight: 800; color: #ffffff; }
+
+    .promo-input {
+      width: 100%;
+      background: rgba(6, 9, 15, 0.92);
+      border: 1.5px solid rgba(0, 240, 255, 0.32);
+      color: #ffffff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      outline: none;
+    }
+    .promo-input:focus { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0, 240, 255, 0.2); }
+
+    .redeem-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 55%, #6366f1 100%);
+      color: #020617;
+      border: none;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .redeem-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .feedback-box {
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      display: none;
+    }
+    .feedback-box.ok {
+      display: block;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: var(--green-light);
+    }
+    .feedback-box.err {
+      display: block;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+      color: #fca5a5;
+    }
+
+    .quota-mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .quota-mini-box {
+      background: rgba(6, 9, 15, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .quota-mini-box.photo { border-color: rgba(52, 211, 153, 0.38); }
+    .quota-mini-box.video { border-color: rgba(56, 189, 248, 0.38); }
+
+    .quota-mini-box span { font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+    .token-val-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+    .quota-mini-box.photo .token-val-inline { color: var(--green-light); }
+    .quota-mini-box.video .token-val-inline { color: var(--blue-light); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-group">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2">
+          <path d="M20 12v10H4V12"></path>
+          <path d="M2 7h20v5H2z"></path>
+          <path d="M12 22V7"></path>
+          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-title">VOUCHER STUDIO</span>
+        <span class="brand-by">by kenzz</span>
+      </div>
+    </div>
+    <span class="user-badge" id="promoUserBadge">@tamu</span>
+  </header>
+
+  <div class="page-title-bar">
+    <a class="back-menu-btn" href="index.html">← Kembali ke Menu</a>
+    <span class="page-name-badge">KODE PROMO</span>
+  </div>
+
+  <main class="container">
+    <section class="promo-hero-card">
+      <div class="gift-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M20 12v10H4V12"></path>
+          <path d="M2 7h20v5H2z"></path>
+          <path d="M12 22V7"></path>
+          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+        </svg>
+      </div>
+      <h2>Klaim Token Ekstra</h2>
+      <p>Masukkan kode promo resmi dari Owner untuk langsung menambahkan saldo Token HD Foto & Token HD Video Anda tanpa batas.</p>
+    </section>
+
+    <section class="card">
+      <h3>Masukkan Kode Voucher</h3>
+      <input type="text" class="promo-input" id="promoCodeInput" placeholder="KETIK KODE PROMO..." />
+      <button class="redeem-btn" id="redeemPromoBtn" type="button">Klaim Kode Promo Sekarang</button>
+      <div class="feedback-box" id="promoFeedbackBox"></div>
+    </section>
+
+    <section class="card">
+      <h3>Saldo Token Akun Anda</h3>
+      <div class="quota-mini-grid">
+        <div class="quota-mini-box photo">
+          <span>Token HD Foto</span>
+          <div class="token-val-inline">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+            </svg>
+            <strong id="promoPhotoToken">0</strong>
+          </div>
+        </div>
+        <div class="quota-mini-box video">
+          <span>Token HD Video</span>
+          <div class="token-val-inline">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+            </svg>
+            <strong id="promoVideoToken">0</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const activeUsername = localStorage.getItem('uhd_account_user') || '';
+
+    const promoUserBadge = document.getElementById('promoUserBadge');
+    const promoCodeInput = document.getElementById('promoCodeInput');
+    const redeemPromoBtn = document.getElementById('redeemPromoBtn');
+    const promoFeedbackBox = document.getElementById('promoFeedbackBox');
+    const promoPhotoToken = document.getElementById('promoPhotoToken');
+    const promoVideoToken = document.getElementById('promoVideoToken');
+
+    async function loadUserTokens() {
+      if (!activeUsername) {
+        window.location.href = 'index.html';
+        return;
+      }
+      promoUserBadge.textContent = `@${activeUsername}`;
+
+      try {
+        const limRes = await fetch(`/api/limit?username=${encodeURIComponent(activeUsername)}`);
+        if (limRes.ok) {
+          const lim = await limRes.json();
+          promoPhotoToken.textContent = String(lim.photoTokens ?? 0);
+          promoVideoToken.textContent = String(lim.videoTokens ?? 0);
+        }
+      } catch (e) {}
+    }
+
+    redeemPromoBtn.addEventListener('click', async () => {
+      const code = promoCodeInput.value.trim().toUpperCase();
+      if (!code || !activeUsername) return;
+
+      promoFeedbackBox.className = 'feedback-box';
+      redeemPromoBtn.disabled = true;
+      redeemPromoBtn.textContent = 'Memeriksa Kode...';
+
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'redeem_voucher', username: activeUsername, code })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Kode promo tidak valid');
+
+        promoCodeInput.value = '';
+        promoFeedbackBox.className = 'feedback-box ok';
+        promoFeedbackBox.textContent = `Berhasil! +${data.bonus} Token Foto & +${data.bonus} Token Video ditambahkan ke akun Anda.`;
+        await loadUserTokens();
+      } catch (err) {
+        promoFeedbackBox.className = 'feedback-box err';
+        promoFeedbackBox.textContent = err.message;
+      } finally {
+        redeemPromoBtn.disabled = false;
+        redeemPromoBtn.textContent = 'Klaim Kode Promo Sekarang';
+      }
+    });
+
+    promoCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') redeemPromoBtn.click();
+    });
+
+    window.addEventListener('DOMContentLoaded', loadUserTokens);
+  </script>
+</body>
+</html>

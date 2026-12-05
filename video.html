@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040609" />
+  <link rel="manifest" href="manifest.json" />
+  <title>HD Video Studio — by kenzz</title>
+  <script src="storage-helper.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #040609;
+      --glass-panel: rgba(14, 18, 27, 0.88);
+      --cyan: #00f0ff;
+      --indigo: #6366f1;
+      --platinum: #f8fafc;
+      --muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(0, 240, 255, 0.45);
+      --blue: #3b82f6;
+      --blue-light: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.08), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.09), transparent 42%);
+      color: var(--platinum); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 14px 14px 40px;
+    }
+
+    .announcement-bar {
+      width: 100%; max-width: 820px; margin-bottom: 10px;
+      padding: 10px 14px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      font-size: 0.78rem; font-weight: 700; color: #ffffff; text-align: center;
+    }
+
+    .maintenance-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(4, 6, 9, 0.96); backdrop-filter: blur(18px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .maintenance-box {
+      width: 100%; max-width: 420px; background: var(--glass-panel);
+      border: 1.5px solid rgba(248, 113, 113, 0.45); border-radius: 22px;
+      padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 12px;
+    }
+    .maintenance-box h2 { font-size: 1.05rem; font-weight: 800; color: #fca5a5; }
+    .maintenance-box p { font-size: 0.82rem; color: #cbd5e1; line-height: 1.5; }
+
+    .oled-saver-overlay {
+      position: fixed; inset: 0; z-index: 9500;
+      background: #000000; color: #94a3b8;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; cursor: pointer; user-select: none;
+    }
+    .oled-saver-overlay.show { display: flex; }
+    .oled-saver-clock { font-size: 2.2rem; font-weight: 900; color: #38bdf8; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .oled-saver-info { font-size: 0.82rem; color: #64748b; max-width: 280px; line-height: 1.5; }
+    .oled-saver-tap { margin-top: 22px; font-size: 0.72rem; color: #475569; border: 1px solid #1e293b; padding: 6px 14px; border-radius: 999px; }
+
+    header {
+      width: 100%; max-width: 820px; display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; margin-bottom: 12px; background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle); border-radius: 16px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 9px; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(99, 102, 241, 0.2));
+      border: 1px solid var(--border-glow); display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title {
+      font-size: 0.96rem; font-weight: 800; letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #ffffff 10%, #00f0ff 65%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-by { font-size: 0.72rem; font-weight: 700; color: var(--cyan); }
+
+    .token-pill-blue {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(59, 130, 246, 0.16); color: var(--blue-light);
+      border: 1px solid rgba(56, 189, 248, 0.45); padding: 5px 12px;
+      border-radius: 999px; font-size: 0.74rem; font-weight: 900;
+    }
+    .token-pill-blue.exhausted {
+      background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .page-title-bar {
+      width: 100%; max-width: 820px;
+      background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 15px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back-menu-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .page-name-badge {
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(99, 102, 241, 0.22));
+      border: 1px solid var(--border-glow);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .video-container { width: 100%; max-width: 820px; display: flex; flex-direction: column; align-items: center; }
+    .account-limit-banner {
+      width: 100%; margin-bottom: 12px; padding: 11px 14px; border-radius: 14px;
+      background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(56, 189, 248, 0.32);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.76rem; font-weight: 700; color: #e2e8f0;
+    }
+    .account-limit-banner.exhausted {
+      background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.38); color: #a7f3d0;
+    }
+    .token-inline-info { display: inline-flex; align-items: center; gap: 6px; }
+    .account-tag {
+      font-size: 0.68rem; font-weight: 800; color: var(--blue-light);
+      background: rgba(59, 130, 246, 0.16); padding: 3px 8px; border-radius: 6px;
+    }
+
+    .video-top-bar { width: 100%; display: flex; gap: 10px; margin-bottom: 14px; }
+    .video-top-bar.hidden { display: none; }
+    .gallery-upload-btn {
+      flex: 1; background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(99, 102, 241, 0.18));
+      border: 1.5px solid rgba(0, 240, 255, 0.42); color: var(--platinum);
+      padding: 14px 16px; border-radius: 14px; font-size: 0.86rem; font-weight: 800; cursor: pointer;
+    }
+    .gallery-upload-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .video-empty-state {
+      width: 100%; background: var(--glass-panel); border: 1.5px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 22px; padding: 42px 22px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .video-empty-state h3 { font-size: 1rem; font-weight: 800; color: #ffffff; }
+    .video-empty-state p { font-size: 0.8rem; color: var(--muted); max-width: 420px; line-height: 1.55; }
+
+    .queue-bar-wrap {
+      width: 100%; background: var(--glass-panel); border: 1.5px solid var(--border-subtle);
+      border-radius: 16px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .queue-bar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.75rem; font-weight: 800; color: var(--cyan);
+    }
+    .queue-add-more-btn {
+      background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.4);
+      color: var(--cyan); padding: 4px 10px; border-radius: 8px;
+      font-size: 0.7rem; font-weight: 800; cursor: pointer;
+    }
+    .queue-chips-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .queue-chip {
+      flex-shrink: 0; background: rgba(255, 255, 255, 0.05); border: 1.5px solid var(--border-subtle);
+      color: #cbd5e1; padding: 7px 11px; border-radius: 10px;
+      font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .queue-chip.active { border-color: var(--cyan); background: rgba(0, 240, 255, 0.14); color: #ffffff; }
+    .queue-chip.done { border-color: rgba(52, 211, 153, 0.5); color: var(--green); }
+    .queue-chip-badge {
+      font-size: 0.62rem; font-weight: 900; padding: 2px 5px; border-radius: 5px;
+      background: rgba(59, 130, 246, 0.25); color: var(--blue-light);
+    }
+    .queue-chip.done .queue-chip-badge { background: rgba(52, 211, 153, 0.2); color: var(--green); }
+
+    .studio-stage-card {
+      width: 100%; background: var(--glass-panel); border: 1.5px solid var(--border-subtle);
+      border-radius: 22px; overflow: hidden; display: none; flex-direction: column;
+    }
+    .studio-stage-card.show { display: flex; }
+    .video-stage-preview { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 58vh; background: #020305; overflow: hidden; }
+    .video-stage-preview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #020305; cursor: pointer; }
+
+    .split-orig-layer {
+      position: absolute; inset: 0; pointer-events: none;
+      clip-path: inset(0 50% 0 0); z-index: 3;
+    }
+    .split-orig-layer video {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #020305;
+    }
+    .split-divider-line {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+      z-index: 6; pointer-events: none;
+    }
+    .split-divider-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: var(--cyan); color: #020617; font-size: 0.65rem; font-weight: 900;
+      padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .split-range-input {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; cursor: ew-resize; z-index: 7;
+    }
+
+    .video-meta-badge {
+      position: absolute; top: 12px; left: 12px; z-index: 8; background: rgba(9, 13, 22, 0.88);
+      color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 5px 10px; border-radius: 8px; font-size: 0.68rem; font-weight: 800;
+    }
+    .video-meta-badge.hd { background: linear-gradient(135deg, #00f0ff, #38bdf8); color: #020617; border-color: transparent; }
+
+    .custom-video-controls {
+      position: absolute; bottom: 12px; right: 12px; z-index: 9; display: flex; align-items: center; gap: 8px;
+      background: rgba(6, 10, 18, 0.78); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16); padding: 6px 10px; border-radius: 999px;
+    }
+    .vid-ctrl-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff; padding: 6px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .vid-ctrl-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+    .manual-compare-bar {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px;
+      padding: 10px 14px; background: rgba(6, 9, 15, 0.94);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .cmp-mode-btn {
+      background: rgba(255, 255, 255, 0.05); border: 1.5px solid var(--border-subtle);
+      color: var(--muted); padding: 8px 6px; border-radius: 10px;
+      font-size: 0.74rem; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .cmp-mode-btn.active {
+      border-color: var(--cyan); color: #020617;
+      background: linear-gradient(135deg, #00f0ff, #38bdf8);
+    }
+
+    .hd-loading-overlay {
+      position: absolute; inset: 0; z-index: 20; background: rgba(4, 7, 13, 0.96);
+      backdrop-filter: blur(12px); display: none; flex-direction: column;
+      align-items: center; justify-content: center; padding: 18px; text-align: center;
+    }
+    .hd-loading-overlay.show { display: flex; }
+    .progress-ring-wrap { position: relative; width: 102px; height: 102px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .progress-ring-svg { width: 102px; height: 102px; transform: rotate(-90deg); }
+    .progress-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 7; }
+    .progress-ring-fill { fill: none; stroke: #00f0ff; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 301.59; stroke-dashoffset: 301.59; }
+    .progress-percent-text { position: absolute; font-size: 1.42rem; font-weight: 900; color: #ffffff; }
+    .loading-headline { font-size: 0.86rem; font-weight: 800; color: var(--cyan); margin-bottom: 4px; }
+    .loading-subtext { font-size: 0.72rem; color: #cbd5e1; margin-bottom: 6px; max-width: 340px; line-height: 1.4; }
+    .loading-stage-pill {
+      font-size: 0.64rem; font-weight: 800; color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .loading-eta-badge {
+      font-size: 0.68rem; font-weight: 800; color: var(--amber);
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 4px 11px; border-radius: 8px; margin-bottom: 6px;
+    }
+    .linear-bar-track { width: 100%; max-width: 260px; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .linear-bar-fill { width: 1%; height: 100%; background: linear-gradient(90deg, #00f0ff, #6366f1); }
+
+    .oled-toggle-btn {
+      background: #000000; border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--cyan); padding: 7px 14px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 800; cursor: pointer;
+    }
+
+    .stage-controls { padding: 15px 16px 18px; display: flex; flex-direction: column; gap: 11px; }
+    .pre-hd-setup-group { display: flex; flex-direction: column; gap: 11px; }
+
+    .trim-card {
+      background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .trim-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.75rem; font-weight: 800; color: var(--amber);
+    }
+    .trim-card input[type="range"] { width: 100%; accent-color: #00f0ff; }
+    .trim-hint { font-size: 0.69rem; color: #e2e8f0; }
+
+    .toggles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .wm-toggle-label {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(6, 9, 15, 0.85); border: 1px solid var(--border-subtle);
+      padding: 9px 11px; border-radius: 11px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .wm-toggle-label input { accent-color: #00f0ff; width: 16px; height: 16px; flex-shrink: 0; }
+
+    .section-mini-label { font-size: 0.71rem; font-weight: 800; color: var(--muted); letter-spacing: 0.03em; }
+    .style-preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .style-card-btn {
+      background: rgba(255, 255, 255, 0.04); border: 1.5px solid var(--border-subtle);
+      color: #cbd5e1; padding: 9px 4px; border-radius: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      cursor: pointer; text-align: center;
+    }
+    .style-card-btn.active {
+      border-color: var(--indigo); background: rgba(99, 102, 241, 0.2); color: #ffffff;
+    }
+    .style-name { font-size: 0.74rem; font-weight: 800; }
+    .style-sub { font-size: 0.58rem; color: var(--muted); }
+
+    .status-banner-box {
+      padding: 10px 14px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; text-align: center;
+      background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(148, 163, 184, 0.35); color: #e2e8f0;
+    }
+    .status-banner-box.enhanced { border-color: var(--cyan); color: #ffffff; background: rgba(0, 240, 255, 0.06); }
+    .step-ladder-hint { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--cyan); }
+
+    .res-selector-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .res-card-btn {
+      position: relative; background: rgba(255, 255, 255, 0.045); border: 1.5px solid var(--border-subtle);
+      color: #cbd5e1; padding: 18px 5px 10px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .res-card-btn.active {
+      border-color: var(--cyan); color: #ffffff;
+      background: rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.18);
+    }
+    .res-card-btn.insufficient { border-color: rgba(248, 113, 113, 0.35); opacity: 0.78; }
+    .res-state-badge {
+      position: absolute; top: 5px; right: 5px;
+      font-size: 0.54rem; font-weight: 900;
+      padding: 1px 5px; border-radius: 4px;
+      background: rgba(59, 130, 246, 0.24); color: var(--blue-light);
+    }
+    .res-state-badge.free { background: rgba(52, 211, 153, 0.22); color: var(--green); }
+    .res-title { font-size: 0.88rem; font-weight: 900; }
+    .res-tag { font-size: 0.6rem; font-weight: 700; color: var(--muted); }
+    .res-fps-sub { font-size: 0.61rem; font-weight: 800; color: var(--cyan); }
+
+    .action-btn-row { display: flex; flex-direction: column; gap: 8px; }
+    .hd-action-btn {
+      width: 100%; padding: 14px 18px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #3b82f6 0%, #00f0ff 100%);
+      color: #020617; font-size: 0.92rem; font-weight: 900; cursor: pointer;
+    }
+    .hd-action-btn.batch-btn {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      color: #ffffff; font-size: 0.84rem; padding: 12px 16px;
+    }
+    .hd-action-btn:disabled { opacity: 0.5; cursor: not-allowed; background: rgba(148, 163, 184, 0.25); color: #cbd5e1; }
+
+    .secondary-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .sec-btn {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-subtle);
+      color: var(--platinum); padding: 10px 6px; border-radius: 11px;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none;
+    }
+    .sec-btn.primary-dl {
+      background: linear-gradient(135deg, #00f0ff 0%, #38bdf8 100%);
+      color: #020617; border-color: transparent; font-weight: 900;
+    }
+    .sec-btn.share-btn {
+      background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; font-weight: 800;
+    }
+    .sec-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.28); background: rgba(248, 113, 113, 0.07); }
+    .viewport-decoder-box { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.005; pointer-events: none; overflow: hidden; }
+    .hidden { display: none !important; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="maintenance-overlay hidden" id="maintenanceOverlay">
+    <div class="maintenance-box">
+      <h2 id="maintenanceHeading">Halaman Sedang Ditutup</h2>
+      <p id="maintenanceText">Halaman ini sedang dinonaktifkan sementara oleh Owner.</p>
+    </div>
+  </div>
+
+  <div class="oled-saver-overlay" id="oledSaverOverlay">
+    <div class="oled-saver-clock" id="oledSaverPercent">0%</div>
+    <div class="oled-saver-info" id="oledSaverDetail">Merender frame presisi di latar depan... Layar diredupkan untuk menghemat baterai & suhu HP.</div>
+    <div class="oled-saver-tap">Ketuk di mana saja untuk menyalakan layar</div>
+  </div>
+
+  <div class="announcement-bar hidden" id="announcementBar"></div>
+
+  <header>
+    <div class="brand-group">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-title">HD VIDEO STUDIO</span>
+        <span class="brand-by">by kenzz</span>
+      </div>
+    </div>
+    <span class="token-pill-blue" id="headerTokenPill">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+      </svg>
+      <span id="headerTokenCount">...</span>
+    </span>
+  </header>
+
+  <div class="page-title-bar">
+    <a class="back-menu-btn" href="index.html">← Kembali ke Menu</a>
+    <span class="page-name-badge">HD VIDEO 4K PRO</span>
+  </div>
+
+  <main class="video-container">
+    <div class="account-limit-banner" id="accountLimitBanner">
+      <div class="token-inline-info">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#38bdf8" style="flex-shrink:0;">
+          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+        </svg>
+        <span id="accountLimitMsg">Memeriksa saldo token akun...</span>
+      </div>
+      <span class="account-tag" id="accountUserTag">@tamu</span>
+    </div>
+
+    <input type="file" id="videoFileInput" accept="video/*" multiple style="display: none;" />
+    <div class="video-top-bar" id="videoTopBar">
+      <button class="gallery-upload-btn" id="uploadVideoBtn" type="button" disabled>
+        <span id="uploadVideoBtnLabel">Memuat Akun...</span>
+      </button>
+    </div>
+
+    <div class="video-empty-state" id="videoEmptyState">
+      <h3 id="emptyTitle">Belum Ada Video Dipilih</h3>
+      <p id="emptyDesc">Pilih 1 atau beberapa video sekaligus (<strong>Batch Queue</strong>). Dilengkapi <strong>4-Pass GPU Super-Resolution</strong>, <strong>Gimbal Stabilizer</strong>, dan <strong>Color Grading</strong>.</p>
+    </div>
+
+    <div class="queue-bar-wrap hidden" id="queueBarWrap">
+      <div class="queue-bar-header">
+        <span id="queueSummaryLabel">Antrean Video (1)</span>
+        <button class="queue-add-more-btn" id="queueAddMoreBtn" type="button">+ Tambah Video</button>
+      </div>
+      <div class="queue-chips-row" id="queueChipsRow"></div>
+    </div>
+
+    <div class="studio-stage-card" id="studioStageCard">
+      <div class="video-stage-preview" id="videoStagePreview">
+        <video id="stageVideoPlayer" playsinline preload="metadata"></video>
+
+        <div class="split-orig-layer hidden" id="splitOrigLayer">
+          <video id="splitOrigVideo" playsinline muted preload="metadata"></video>
+        </div>
+        <div class="split-divider-line hidden" id="splitDividerLine">
+          <span class="split-divider-knob">ASLI | HD</span>
+        </div>
+        <input type="range" class="split-range-input hidden" id="splitRangeInput" min="0" max="100" value="50" />
+
+        <span class="video-meta-badge" id="videoMetaBadge">MENDETEKSI...</span>
+
+        <div class="custom-video-controls" id="customVideoControls">
+          <button class="vid-ctrl-btn" id="videoPlayStopBtn" type="button">
+            <svg id="playStopIcon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span id="playStopLabel">Play</span>
+          </button>
+          <button class="vid-ctrl-btn" id="videoReplayBtn" type="button">
+            <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span>Replay</span>
+          </button>
+        </div>
+
+        <div class="hd-loading-overlay" id="hdLoadingOverlay">
+          <div class="progress-ring-wrap">
+            <svg class="progress-ring-svg" viewBox="0 0 102 102">
+              <circle class="progress-ring-bg" cx="51" cy="51" r="45"></circle>
+              <circle class="progress-ring-fill" id="progressRingFill" cx="51" cy="51" r="45"></circle>
+            </svg>
+            <span class="progress-percent-text" id="progressPercentText">1%</span>
+          </div>
+          <span class="loading-stage-pill" id="loadingStagePill">TAHAP 1 / 4 • ANALISA FRAME PRESISI</span>
+          <p class="loading-headline" id="loadingHeadlineText">MERENDER FRAME DEMI FRAME...</p>
+          <span class="loading-eta-badge" id="loadingEtaBadge">Estimasi waktu: menghitung kecepatan GPU...</span>
+          <p class="loading-subtext" id="loadingSubtext">Jangan tutup halaman agar seluruh frame selesai sempurna...</p>
+          <div class="linear-bar-track"><div class="linear-bar-fill" id="linearBarFill"></div></div>
+          <button class="oled-toggle-btn" id="enableOledBtn" type="button">Mode Layar Hitam Hemat Baterai (OLED)</button>
+        </div>
+      </div>
+
+      <div class="manual-compare-bar hidden" id="manualCompareBar">
+        <button class="cmp-mode-btn active" id="btnViewHd" type="button">Hasil HD</button>
+        <button class="cmp-mode-btn" id="btnViewOrig" type="button">Video Asli</button>
+        <button class="cmp-mode-btn" id="btnViewSplit" type="button">Bandingkan Split</button>
+      </div>
+
+      <div class="stage-controls" id="stageControls">
+        <div class="status-banner-box" id="stageStatusBox">
+          <span id="stageStatusText">Mendeteksi resolusi video asli...</span>
+        </div>
+
+        <div class="pre-hd-setup-group" id="preHdSetupGroup">
+          <div class="trim-card hidden" id="trimCard">
+            <div class="trim-header">
+              <span>Potong Durasi Maksimal 60 Detik (Trim)</span>
+              <span id="trimRangeLabel">00:00 – 01:00</span>
+            </div>
+            <input type="range" id="trimStartSlider" min="0" max="60" value="0" step="1" />
+            <span class="trim-hint">Geser titik awal 60 detik terbaik yang ingin di-HD-kan.</span>
+          </div>
+
+          <div class="toggles-grid">
+            <label class="wm-toggle-label">
+              <span>Anti-Shake Stabilizer</span>
+              <input type="checkbox" id="stabilizerToggle" />
+            </label>
+            <label class="wm-toggle-label">
+              <span>Watermark Studio</span>
+              <input type="checkbox" id="watermarkToggle" />
+            </label>
+          </div>
+
+          <span class="section-mini-label">GAYA VISUAL & COLOR GRADING</span>
+          <div class="style-preset-grid">
+            <button class="style-card-btn active" data-style="natural" type="button">
+              <span class="style-name">Natural</span>
+              <span class="style-sub">Jernih Asli</span>
+            </button>
+            <button class="style-card-btn" data-style="cinematic" type="button">
+              <span class="style-name">Cinematic</span>
+              <span class="style-sub">Kontras HDR</span>
+            </button>
+            <button class="style-card-btn" data-style="portrait" type="button">
+              <span class="style-name">Portrait</span>
+              <span class="style-sub">Halus Kulit</span>
+            </button>
+            <button class="style-card-btn" data-style="anime" type="button">
+              <span class="style-name">Anime 2D</span>
+              <span class="style-sub">Garis Tegas</span>
+            </button>
+          </div>
+
+          <div class="step-ladder-hint" id="stepLadderHint">Target: 1080p FHD • Biaya: 1 Token</div>
+
+          <div class="res-selector-grid">
+            <button class="res-card-btn" data-res="720p" type="button">
+              <span class="res-state-badge free">GRATIS</span>
+              <span class="res-title">720p</span><span class="res-tag">HD</span><span class="res-fps-sub">0 Token</span>
+            </button>
+            <button class="res-card-btn active" data-res="1080p" type="button">
+              <span class="res-state-badge">1 TOKEN</span>
+              <span class="res-title">1080p</span><span class="res-tag">FHD</span><span class="res-fps-sub">4-Pass GPU</span>
+            </button>
+            <button class="res-card-btn" data-res="2k" type="button">
+              <span class="res-state-badge">3 TOKEN</span>
+              <span class="res-title">2K</span><span class="res-tag">QHD</span><span class="res-fps-sub">Lanczos+DeBlur</span>
+            </button>
+            <button class="res-card-btn" data-res="4k" type="button">
+              <span class="res-state-badge">4 TOKEN</span>
+              <span class="res-title">4K</span><span class="res-tag">UHD</span><span class="res-fps-sub">Ultra Master</span>
+            </button>
+          </div>
+
+          <div class="action-btn-row">
+            <button class="hd-action-btn" id="runHdVideoBtn" type="button">
+              <span id="runHdVideoBtnLabel">Render Sempurna (1080p FHD • 1 Token)</span>
+            </button>
+            <button class="hd-action-btn batch-btn hidden" id="runBatchAllBtn" type="button">
+              <span id="runBatchAllBtnLabel">Proses Semua Antrean (2 Video)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="secondary-actions">
+          <a class="sec-btn" id="stageDownloadBtn" href="#" download="UltraHD-Video.webm">Unduh</a>
+          <button class="sec-btn share-btn" id="stageShareBtn" type="button">Bagikan</button>
+          <button class="sec-btn" id="changeVideoBtn" type="button">Ganti</button>
+          <button class="sec-btn danger" id="stageDeleteBtn" type="button">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="viewport-decoder-box"><video id="hiddenSourceVideo" playsinline preload="auto" crossorigin="anonymous"></video></div>
+  <canvas id="glTemporalCanvas"></canvas>
+  <canvas id="glDenoiseCanvas"></canvas>
+  <canvas id="glUpscaleCanvas"></canvas>
+  <canvas id="glMasterCanvas"></canvas>
+  <canvas id="stabSampleCanvas"></canvas>
+  <canvas id="videoCanvas"></canvas>
+
+  <script src="supabase-history.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    let activeUsername = localStorage.getItem('uhd_account_user') || '';
+    let videoTokens = 0;
+    let compareViewMode = 'hd';
+
+    let globalConfig = {
+      apiKey: 'ht-sUTeg9S_d-OFnrWOBpthlv4TsrpIXAON9p2Sx_olfno',
+      model: 'blenger/deepseek-v4.1-flash',
+      siteOpen: true,
+      maintenanceMsg: 'Website sedang dalam pemeliharaan oleh Owner.',
+      announcement: '',
+      enablePotret: true,
+      enableHdPhoto: true,
+      enableHdVideo: true,
+      defaultWatermark: 'Ultra-HD by kenzz'
+    };
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 45;
+    const MAX_CLIP_SECONDS = 60;
+
+    const RES_PRESETS = {
+      '720p': {
+        key: '720p', rank: 720, label: '720p', tag: 'HD', fps: 30,
+        tokenCost: 0,
+        targetLong: 1280, targetShort: 720,
+        temporalWeight: 0.28, denoiseStrength: 0.65,
+        sharpAmount: 1.75, microDetail: 0.95, clarityBoost: 0.16,
+        bitrate: 12000000, subIterations: 1
+      },
+      '1080p': {
+        key: '1080p', rank: 1080, label: '1080p', tag: 'FHD', fps: 30,
+        tokenCost: 1,
+        targetLong: 1920, targetShort: 1080,
+        temporalWeight: 0.34, denoiseStrength: 0.80,
+        sharpAmount: 2.15, microDetail: 1.25, clarityBoost: 0.20,
+        bitrate: 20000000, subIterations: 1
+      },
+      '2k': {
+        key: '2k', rank: 1440, label: '2K', tag: 'QHD', fps: 30,
+        tokenCost: 3,
+        targetLong: 2560, targetShort: 1440,
+        temporalWeight: 0.38, denoiseStrength: 0.92,
+        sharpAmount: 2.55, microDetail: 1.55, clarityBoost: 0.24,
+        bitrate: 32000000, subIterations: 2
+      },
+      '4k': {
+        key: '4k', rank: 2160, label: '4K', tag: 'UHD', fps: 30,
+        tokenCost: 4,
+        targetLong: 3840, targetShort: 2160,
+        temporalWeight: 0.42, denoiseStrength: 1.05,
+        sharpAmount: 2.95, microDetail: 1.85, clarityBoost: 0.28,
+        bitrate: 48000000, subIterations: 3
+      }
+    };
+
+    const STYLE_PRESETS = {
+      natural:   { key: 'natural',   label: 'Natural',   contrast: 1.02, saturation: 1.04, skinSmooth: 0.0, animeBoost: 0.0 },
+      cinematic: { key: 'cinematic', label: 'Cinematic', contrast: 1.15, saturation: 1.16, skinSmooth: 0.0, animeBoost: 0.0 },
+      portrait:  { key: 'portrait',  label: 'Portrait',  contrast: 1.05, saturation: 1.06, skinSmooth: 0.65, animeBoost: 0.0 },
+      anime:     { key: 'anime',     label: 'Anime 2D',  contrast: 1.12, saturation: 1.22, skinSmooth: 0.35, animeBoost: 0.75 }
+    };
+
+    const maintenanceOverlay = document.getElementById('maintenanceOverlay');
+    const maintenanceHeading = document.getElementById('maintenanceHeading');
+    const maintenanceText = document.getElementById('maintenanceText');
+    const announcementBar = document.getElementById('announcementBar');
+
+    const oledSaverOverlay = document.getElementById('oledSaverOverlay');
+    const oledSaverPercent = document.getElementById('oledSaverPercent');
+    const oledSaverDetail = document.getElementById('oledSaverDetail');
+    const enableOledBtn = document.getElementById('enableOledBtn');
+
+    const headerTokenPill = document.getElementById('headerTokenPill');
+    const headerTokenCount = document.getElementById('headerTokenCount');
+    const accountLimitBanner = document.getElementById('accountLimitBanner');
+    const accountLimitMsg = document.getElementById('accountLimitMsg');
+    const accountUserTag = document.getElementById('accountUserTag');
+    const emptyTitle = document.getElementById('emptyTitle');
+    const emptyDesc = document.getElementById('emptyDesc');
+
+    const videoTopBar = document.getElementById('videoTopBar');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const uploadVideoBtn = document.getElementById('uploadVideoBtn');
+    const uploadVideoBtnLabel = document.getElementById('uploadVideoBtnLabel');
+    const videoEmptyState = document.getElementById('videoEmptyState');
+
+    const queueBarWrap = document.getElementById('queueBarWrap');
+    const queueSummaryLabel = document.getElementById('queueSummaryLabel');
+    const queueAddMoreBtn = document.getElementById('queueAddMoreBtn');
+    const queueChipsRow = document.getElementById('queueChipsRow');
+
+    const studioStageCard = document.getElementById('studioStageCard');
+    const videoStagePreview = document.getElementById('videoStagePreview');
+    const stageVideoPlayer = document.getElementById('stageVideoPlayer');
+    const videoMetaBadge = document.getElementById('videoMetaBadge');
+    const customVideoControls = document.getElementById('customVideoControls');
+
+    const manualCompareBar = document.getElementById('manualCompareBar');
+    const btnViewHd = document.getElementById('btnViewHd');
+    const btnViewOrig = document.getElementById('btnViewOrig');
+    const btnViewSplit = document.getElementById('btnViewSplit');
+    const splitOrigLayer = document.getElementById('splitOrigLayer');
+    const splitOrigVideo = document.getElementById('splitOrigVideo');
+    const splitDividerLine = document.getElementById('splitDividerLine');
+    const splitRangeInput = document.getElementById('splitRangeInput');
+
+    const stageControls = document.getElementById('stageControls');
+    const preHdSetupGroup = document.getElementById('preHdSetupGroup');
+    const stageStatusBox = document.getElementById('stageStatusBox');
+    const stageStatusText = document.getElementById('stageStatusText');
+    const stepLadderHint = document.getElementById('stepLadderHint');
+
+    const trimCard = document.getElementById('trimCard');
+    const trimRangeLabel = document.getElementById('trimRangeLabel');
+    const trimStartSlider = document.getElementById('trimStartSlider');
+    const stabilizerToggle = document.getElementById('stabilizerToggle');
+    const watermarkToggle = document.getElementById('watermarkToggle');
+
+    const videoPlayStopBtn = document.getElementById('videoPlayStopBtn');
+    const playStopIcon = document.getElementById('playStopIcon');
+    const playStopLabel = document.getElementById('playStopLabel');
+    const videoReplayBtn = document.getElementById('videoReplayBtn');
+
+    const styleCardBtns = document.querySelectorAll('.style-card-btn');
+    const resCardBtns = document.querySelectorAll('.res-card-btn');
+    const runHdVideoBtn = document.getElementById('runHdVideoBtn');
+    const runHdVideoBtnLabel = document.getElementById('runHdVideoBtnLabel');
+    const runBatchAllBtn = document.getElementById('runBatchAllBtn');
+    const runBatchAllBtnLabel = document.getElementById('runBatchAllBtnLabel');
+
+    const stageDownloadBtn = document.getElementById('stageDownloadBtn');
+    const stageShareBtn = document.getElementById('stageShareBtn');
+    const changeVideoBtn = document.getElementById('changeVideoBtn');
+    const stageDeleteBtn = document.getElementById('stageDeleteBtn');
+
+    const hdLoadingOverlay = document.getElementById('hdLoadingOverlay');
+    const progressRingFill = document.getElementById('progressRingFill');
+    const progressPercentText = document.getElementById('progressPercentText');
+    const loadingStagePill = document.getElementById('loadingStagePill');
+    const loadingHeadlineText = document.getElementById('loadingHeadlineText');
+    const loadingEtaBadge = document.getElementById('loadingEtaBadge');
+    const loadingSubtext = document.getElementById('loadingSubtext');
+    const linearBarFill = document.getElementById('linearBarFill');
+
+    const hiddenSourceVideo = document.getElementById('hiddenSourceVideo');
+    const glTemporalCanvas = document.getElementById('glTemporalCanvas');
+    const glDenoiseCanvas = document.getElementById('glDenoiseCanvas');
+    const glUpscaleCanvas = document.getElementById('glUpscaleCanvas');
+    const glMasterCanvas = document.getElementById('glMasterCanvas');
+    const stabSampleCanvas = document.getElementById('stabSampleCanvas');
+    const stabCtx = stabSampleCanvas.getContext('2d', { willReadFrequently: true });
+    const videoCanvas = document.getElementById('videoCanvas');
+    const vCtx = videoCanvas.getContext('2d', { alpha: false });
+
+    let isProcessing = false;
+    let videoQueue = [];
+    let activeQueueIndex = -1;
+    let isSwitchingSource = false;
+    let wakeLockSentinel = null;
+    let pickerAppendMode = false;
+
+    function getCurrentVideo() {
+      return (activeQueueIndex >= 0 && activeQueueIndex < videoQueue.length) ? videoQueue[activeQueueIndex] : null;
+    }
+
+    enableOledBtn.addEventListener('click', () => {
+      oledSaverOverlay.classList.add('show');
+    });
+    oledSaverOverlay.addEventListener('click', () => {
+      oledSaverOverlay.classList.remove('show');
+    });
+
+    function notifyRenderCompleted() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([180, 90, 260]);
+      } catch (e) {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [587.33, 880.0, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    async function requestScreenWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    function releaseScreenWakeLock() {
+      oledSaverOverlay.classList.remove('show');
+      try {
+        if (wakeLockSentinel) {
+          wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (e) {}
+    }
+
+    const gimbalStabilizer = (() => {
+      const SW = 64, SH = 36;
+      stabSampleCanvas.width = SW;
+      stabSampleCanvas.height = SH;
+      let prevGray = null;
+      let smoothDx = 0;
+      let smoothDy = 0;
+
+      function extractGray(videoEl) {
+        stabCtx.drawImage(videoEl, 0, 0, SW, SH);
+        const data = stabCtx.getImageData(0, 0, SW, SH).data;
+        const gray = new Float32Array(SW * SH);
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          gray[p] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        }
+        return gray;
+      }
+
+      return {
+        reset() {
+          prevGray = null;
+          smoothDx = 0;
+          smoothDy = 0;
+        },
+        computeOffset(videoEl, outW, outH) {
+          const currGray = extractGray(videoEl);
+          if (!prevGray) {
+            prevGray = currGray;
+            return { offsetX: 0, offsetY: 0, zoom: 1.07 };
+          }
+          let bestDx = 0, bestDy = 0, bestErr = Infinity;
+          const maxShift = 4;
+          for (let dy = -maxShift; dy <= maxShift; dy++) {
+            for (let dx = -maxShift; dx <= maxShift; dx++) {
+              let err = 0, count = 0;
+              for (let y = 5; y < SH - 5; y += 2) {
+                for (let x = 5; x < SW - 5; x += 2) {
+                  const diff = currGray[y * SW + x] - prevGray[(y + dy) * SW + (x + dx)];
+                  err += diff * diff;
+                  count++;
+                }
+              }
+              const avgErr = err / Math.max(1, count);
+              if (avgErr < bestErr) {
+                bestErr = avgErr;
+                bestDx = dx;
+                bestDy = dy;
+              }
+            }
+          }
+          prevGray = currGray;
+
+          smoothDx = (smoothDx * 0.76) + (bestDx * 0.45);
+          smoothDy = (smoothDy * 0.76) + (bestDy * 0.45);
+
+          const maxPxX = outW * 0.032;
+          const maxPxY = outH * 0.032;
+          const offsetX = Math.max(-maxPxX, Math.min(maxPxX, (smoothDx / SW) * outW));
+          const offsetY = Math.max(-maxPxY, Math.min(maxPxY, (smoothDy / SH) * outH));
+          return { offsetX, offsetY, zoom: 1.07 };
+        }
+      };
+    })();
+
+    async function injectWebmDuration(webmBlob, durationMs) {
+      try {
+        const buf = await webmBlob.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const len = Math.min(bytes.length, 4096);
+
+        let infoPos = -1;
+        for (let i = 0; i < len - 12; i++) {
+          if (bytes[i] === 0x15 && bytes[i + 1] === 0x49 && bytes[i + 2] === 0xA9 && bytes[i + 3] === 0x66) {
+            infoPos = i;
+            break;
+          }
+        }
+        if (infoPos === -1) return webmBlob;
+
+        let pos = infoPos + 4;
+        const firstVint = bytes[pos];
+        let vintLen = 1;
+        let mask = 0x80;
+        while (vintLen <= 8 && (firstVint & mask) === 0) {
+          mask >>= 1;
+          vintLen++;
+        }
+        let infoSize = firstVint & (mask - 1);
+        for (let k = 1; k < vintLen; k++) {
+          infoSize = (infoSize * 256) + bytes[pos + k];
+        }
+        pos += vintLen;
+        const infoEnd = Math.min(bytes.length, pos + infoSize);
+
+        let timecodeScale = 1000000;
+        let durationValuePos = -1;
+        let durationByteLen = 0;
+
+        let cursor = pos;
+        while (cursor < infoEnd - 4) {
+          if (bytes[cursor] === 0x2A && bytes[cursor + 1] === 0xD7 && bytes[cursor + 2] === 0xB1) {
+            const sz = bytes[cursor + 3] & 0x7F;
+            let val = 0;
+            for (let b = 0; b < sz; b++) val = (val * 256) + bytes[cursor + 4 + b];
+            if (val > 0) timecodeScale = val;
+            cursor += 4 + sz;
+            continue;
+          }
+          if (bytes[cursor] === 0x44 && bytes[cursor + 1] === 0x89) {
+            const sz = bytes[cursor + 2] & 0x7F;
+            durationValuePos = cursor + 3;
+            durationByteLen = sz;
+            break;
+          }
+          cursor++;
+        }
+
+        const scaledDuration = (durationMs * 1000000) / timecodeScale;
+
+        if (durationValuePos !== -1 && (durationByteLen === 4 || durationByteLen === 8)) {
+          const dv = new DataView(buf);
+          if (durationByteLen === 4) dv.setFloat32(durationValuePos, scaledDuration, false);
+          else dv.setFloat64(durationValuePos, scaledDuration, false);
+          return new Blob([buf], { type: webmBlob.type });
+        }
+
+        if (vintLen === 8 && infoSize + 11 < 0x00FFFFFFFFFFFFFF) {
+          const durElement = new Uint8Array(11);
+          durElement[0] = 0x44;
+          durElement[1] = 0x89;
+          durElement[2] = 0x88;
+          new DataView(durElement.buffer).setFloat64(3, scaledDuration, false);
+
+          const newInfoSize = infoSize + 11;
+          const sizeBytes = new Uint8Array(8);
+          let tmp = newInfoSize;
+          for (let b = 7; b >= 0; b--) {
+            sizeBytes[b] = tmp & 0xFF;
+            tmp = Math.floor(tmp / 256);
+          }
+          sizeBytes[0] |= 0x01;
+
+          const out = new Uint8Array(bytes.length + 11);
+          out.set(bytes.subarray(0, infoPos + 4), 0);
+          out.set(sizeBytes, infoPos + 4);
+          out.set(durElement, infoPos + 12);
+          out.set(bytes.subarray(infoPos + 12), infoPos + 23);
+          return new Blob([out], { type: webmBlob.type });
+        }
+      } catch (e) {}
+      return webmBlob;
+    }
+
+    const masterGpuEngine = (() => {
+      const glT = glTemporalCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
+      const gl1 = glDenoiseCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
+      const gl2 = glUpscaleCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
+      const gl3 = glMasterCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
+      if (!gl3) return null;
+
+      const vsSource = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const fsTemporalSource = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uCurr;
+        uniform sampler2D uPrev;
+        uniform float uWeight;
+        uniform float uHasPrev;
+
+        void main() {
+          vec3 curr = texture2D(uCurr, vUv).rgb;
+          if (uHasPrev < 0.5) {
+            gl_FragColor = vec4(curr, 1.0);
+            return;
+          }
+          vec3 prev = texture2D(uPrev, vUv).rgb;
+          float motion = length(curr - prev);
+          float staticConfidence = exp(-motion * motion * 95.0);
+          float blend = uWeight * staticConfidence;
+          gl_FragColor = vec4(mix(curr, prev, blend), 1.0);
+        }
+      `;
+
+      const fsBilateralSource = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uTexel;
+        uniform float uDenoise;
+
+        void main() {
+          vec3 c = texture2D(uTex, vUv).rgb;
+          vec3 sum = c * 2.0;
+          float wSum = 2.0;
+
+          for (int y = -2; y <= 2; y++) {
+            for (int x = -2; x <= 2; x++) {
+              if (x == 0 && y == 0) continue;
+              vec2 off = vec2(float(x), float(y)) * uTexel;
+              vec3 s = texture2D(uTex, vUv + off).rgb;
+              float colorDiff = length(s - c);
+              float spatialDist = length(vec2(float(x), float(y)));
+              float w = exp(-colorDiff * colorDiff * 36.0) * exp(-spatialDist * 0.55) * uDenoise;
+              sum += s * w;
+              wSum += w;
+            }
+          }
+          vec3 clean = sum / wSum;
+          vec3 edgeRestore = clamp(c + (c - clean) * 0.72, 0.0, 1.0);
+          gl_FragColor = vec4(mix(clean, edgeRestore, 0.58), 1.0);
+        }
+      `;
+
+      const fsLanczosSource = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uSrcSize;
+        uniform vec2 uSrcTexel;
+
+        float lanczos2(float x) {
+          x = abs(x);
+          if (x < 0.0001) return 1.0;
+          if (x >= 2.0) return 0.0;
+          float piX = 3.14159265 * x;
+          return (sin(piX) / piX) * (sin(piX * 0.5) / (piX * 0.5));
+        }
+
+        void main() {
+          vec2 pos = vUv * uSrcSize - 0.5;
+          vec2 base = floor(pos);
+          vec2 f = pos - base;
+
+          vec3 colorSum = vec3(0.0);
+          float weightSum = 0.0;
+
+          for (int j = -1; j <= 2; j++) {
+            float wy = lanczos2(float(j) - f.y);
+            for (int i = -1; i <= 2; i++) {
+              float wx = lanczos2(float(i) - f.x);
+              float w = wx * wy;
+              vec2 sampleUv = (base + vec2(float(i), float(j)) + 0.5) * uSrcTexel;
+              colorSum += texture2D(uTex, sampleUv).rgb * w;
+              weightSum += w;
+            }
+          }
+          gl_FragColor = vec4(clamp(colorSum / max(weightSum, 0.0001), 0.0, 1.0), 1.0);
+        }
+      `;
+
+      const fsMasterSharpenSource = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex;
+        uniform vec2 uTexel;
+        uniform float uSharpness;
+        uniform float uMicroDetail;
+        uniform float uClarity;
+        uniform float uRadius;
+        uniform float uContrast;
+        uniform float uSaturation;
+        uniform float uSkinSmooth;
+        uniform float uAnimeBoost;
+        uniform float uApplyGrade;
+
+        void main() {
+          vec2 s1 = uTexel * uRadius;
+          vec2 s2 = uTexel * (uRadius * 2.1);
+          vec2 s3 = uTexel * (uRadius * 3.6);
+
+          vec3 c  = texture2D(uTex, vUv).rgb;
+          vec3 n  = texture2D(uTex, vUv + vec2(0.0, -s1.y)).rgb;
+          vec3 s  = texture2D(uTex, vUv + vec2(0.0,  s1.y)).rgb;
+          vec3 w  = texture2D(uTex, vUv + vec2(-s1.x, 0.0)).rgb;
+          vec3 e  = texture2D(uTex, vUv + vec2( s1.x, 0.0)).rgb;
+
+          vec3 nw = texture2D(uTex, vUv + vec2(-s2.x, -s2.y)).rgb;
+          vec3 ne = texture2D(uTex, vUv + vec2( s2.x, -s2.y)).rgb;
+          vec3 sw = texture2D(uTex, vUv + vec2(-s2.x,  s2.y)).rgb;
+          vec3 se = texture2D(uTex, vUv + vec2( s2.x,  s2.y)).rgb;
+
+          vec3 wN = texture2D(uTex, vUv + vec2(0.0, -s3.y)).rgb;
+          vec3 wS = texture2D(uTex, vUv + vec2(0.0,  s3.y)).rgb;
+          vec3 wW = texture2D(uTex, vUv + vec2(-s3.x, 0.0)).rgb;
+          vec3 wE = texture2D(uTex, vUv + vec2( s3.x, 0.0)).rgb;
+
+          vec3 fineBlur = (n + s + w + e) * 0.25;
+          vec3 fineFreq = c - fineBlur;
+
+          vec3 edgeBlur = (n + s + w + e) * 0.16 + (nw + ne + sw + se) * 0.09;
+          vec3 edgeFreq = c - edgeBlur;
+
+          vec3 wideBlur = (wN + wS + wW + wE) * 0.15 + edgeBlur * 0.40;
+          vec3 clarityFreq = c - wideBlur;
+
+          vec3 localMin = min(c, min(min(n, s), min(w, e)));
+          vec3 localMax = max(c, max(max(n, s), max(w, e)));
+
+          float edgeStrength = length(edgeFreq);
+
+          float smoothMask = clamp(1.0 - edgeStrength * 6.5, 0.0, 1.0);
+          vec3 baseCol = mix(c, edgeBlur, uSkinSmooth * smoothMask * 0.65);
+
+          float adaptiveEdge = uSharpness * clamp(1.35 - edgeStrength * 1.2, 0.58, 1.35);
+          float adaptiveMicro = uMicroDetail * clamp(1.2 - edgeStrength * 1.5, 0.48, 1.2) * (1.0 - uSkinSmooth * 0.55);
+
+          vec3 rawHd = baseCol
+            + edgeFreq * adaptiveEdge
+            + fineFreq * adaptiveMicro
+            + clarityFreq * uClarity;
+
+          if (uAnimeBoost > 0.01) {
+            float luma = dot(c, vec3(0.299, 0.587, 0.114));
+            float darkLine = clamp((0.38 - luma) * edgeStrength * 8.0, 0.0, 0.35) * uAnimeBoost;
+            rawHd -= vec3(darkLine);
+          }
+
+          vec3 softClamped = clamp(rawHd, localMin - 0.08, localMax + 0.08);
+          vec3 col = mix(rawHd, softClamped, 0.55);
+
+          if (uApplyGrade > 0.5) {
+            col = (col - 0.5) * uContrast + 0.5;
+            float gray = dot(col, vec3(0.299, 0.587, 0.114));
+            col = mix(vec3(gray), col, uSaturation);
+          }
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function createTexture(gl) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        return tex;
+      }
+
+      function buildStage(gl, fsSrc) {
+        if (!gl) return null;
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          return sh;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const aPos = gl.getAttribLocation(prog, 'aPos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        return { gl, prog, tex0: createTexture(gl), tex1: createTexture(gl) };
+      }
+
+      const stgT = buildStage(glT, fsTemporalSource);
+      const stg1 = buildStage(gl1, fsBilateralSource);
+      const stg2 = buildStage(gl2, fsLanczosSource);
+      const stg3 = buildStage(gl3, fsMasterSharpenSource);
+
+      const uT_curr = stgT ? glT.getUniformLocation(stgT.prog, 'uCurr') : null;
+      const uT_prev = stgT ? glT.getUniformLocation(stgT.prog, 'uPrev') : null;
+      const uT_weight = stgT ? glT.getUniformLocation(stgT.prog, 'uWeight') : null;
+      const uT_hasPrev = stgT ? glT.getUniformLocation(stgT.prog, 'uHasPrev') : null;
+
+      const u1_texel = stg1 ? gl1.getUniformLocation(stg1.prog, 'uTexel') : null;
+      const u1_denoise = stg1 ? gl1.getUniformLocation(stg1.prog, 'uDenoise') : null;
+
+      const u2_srcSize = stg2 ? gl2.getUniformLocation(stg2.prog, 'uSrcSize') : null;
+      const u2_srcTexel = stg2 ? gl2.getUniformLocation(stg2.prog, 'uSrcTexel') : null;
+
+      const u3_texel = gl3.getUniformLocation(stg3.prog, 'uTexel');
+      const u3_sharp = gl3.getUniformLocation(stg3.prog, 'uSharpness');
+      const u3_micro = gl3.getUniformLocation(stg3.prog, 'uMicroDetail');
+      const u3_clarity = gl3.getUniformLocation(stg3.prog, 'uClarity');
+      const u3_radius = gl3.getUniformLocation(stg3.prog, 'uRadius');
+      const u3_contrast = gl3.getUniformLocation(stg3.prog, 'uContrast');
+      const u3_saturation = gl3.getUniformLocation(stg3.prog, 'uSaturation');
+      const u3_skinSmooth = gl3.getUniformLocation(stg3.prog, 'uSkinSmooth');
+      const u3_animeBoost = gl3.getUniformLocation(stg3.prog, 'uAnimeBoost');
+      const u3_applyGrade = gl3.getUniformLocation(stg3.prog, 'uApplyGrade');
+
+      let hasPrevFrame = false;
+
+      return {
+        resetSequence() {
+          hasPrevFrame = false;
+        },
+        renderMasterFrame(videoEl, srcW, srcH, outW, outH, preset, sharpAmount, styleObj) {
+          let currentSurface = videoEl;
+
+          if (stgT && srcW > 0 && srcH > 0) {
+            if (glTemporalCanvas.width !== srcW || glTemporalCanvas.height !== srcH) {
+              glTemporalCanvas.width = srcW;
+              glTemporalCanvas.height = srcH;
+              glT.viewport(0, 0, srcW, srcH);
+              hasPrevFrame = false;
+            }
+            glT.useProgram(stgT.prog);
+
+            glT.activeTexture(glT.TEXTURE0);
+            glT.bindTexture(glT.TEXTURE_2D, stgT.tex0);
+            glT.texImage2D(glT.TEXTURE_2D, 0, glT.RGBA, glT.RGBA, glT.UNSIGNED_BYTE, videoEl);
+            glT.uniform1i(uT_curr, 0);
+
+            glT.activeTexture(glT.TEXTURE1);
+            glT.bindTexture(glT.TEXTURE_2D, stgT.tex1);
+            glT.uniform1i(uT_prev, 1);
+
+            glT.uniform1f(uT_weight, preset.temporalWeight);
+            glT.uniform1f(uT_hasPrev, hasPrevFrame ? 1.0 : 0.0);
+            glT.drawArrays(glT.TRIANGLE_STRIP, 0, 4);
+
+            glT.activeTexture(glT.TEXTURE1);
+            glT.bindTexture(glT.TEXTURE_2D, stgT.tex1);
+            glT.copyTexImage2D(glT.TEXTURE_2D, 0, glT.RGBA, 0, 0, srcW, srcH, 0);
+            hasPrevFrame = true;
+
+            currentSurface = glTemporalCanvas;
+          }
+
+          if (stg1 && srcW > 0 && srcH > 0) {
+            if (glDenoiseCanvas.width !== srcW || glDenoiseCanvas.height !== srcH) {
+              glDenoiseCanvas.width = srcW;
+              glDenoiseCanvas.height = srcH;
+              gl1.viewport(0, 0, srcW, srcH);
+            }
+            gl1.useProgram(stg1.prog);
+            gl1.bindTexture(gl1.TEXTURE_2D, stg1.tex0);
+            gl1.texImage2D(gl1.TEXTURE_2D, 0, gl1.RGBA, gl1.RGBA, gl1.UNSIGNED_BYTE, currentSurface);
+            gl1.uniform2f(u1_texel, 1.0 / srcW, 1.0 / srcH);
+            gl1.uniform1f(u1_denoise, preset.denoiseStrength);
+            gl1.drawArrays(gl1.TRIANGLE_STRIP, 0, 4);
+            currentSurface = glDenoiseCanvas;
+          }
+
+          if (stg2 && outW > 0 && outH > 0) {
+            if (glUpscaleCanvas.width !== outW || glUpscaleCanvas.height !== outH) {
+              glUpscaleCanvas.width = outW;
+              glUpscaleCanvas.height = outH;
+              gl2.viewport(0, 0, outW, outH);
+            }
+            gl2.useProgram(stg2.prog);
+            gl2.bindTexture(gl2.TEXTURE_2D, stg2.tex0);
+            gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, gl2.RGBA, gl2.UNSIGNED_BYTE, currentSurface);
+            gl2.uniform2f(u2_srcSize, srcW, srcH);
+            gl2.uniform2f(u2_srcTexel, 1.0 / srcW, 1.0 / srcH);
+            gl2.drawArrays(gl2.TRIANGLE_STRIP, 0, 4);
+            currentSurface = glUpscaleCanvas;
+          }
+
+          if (glMasterCanvas.width !== outW || glMasterCanvas.height !== outH) {
+            glMasterCanvas.width = outW;
+            glMasterCanvas.height = outH;
+            gl3.viewport(0, 0, outW, outH);
+          }
+
+          const passes = preset.subIterations || 1;
+          const perPassSharp = sharpAmount / Math.pow(passes, 0.55);
+          const perPassMicro = preset.microDetail / Math.pow(passes, 0.55);
+          const perPassClarity = preset.clarityBoost / passes;
+          const st = styleObj || STYLE_PRESETS.natural;
+
+          for (let p = 0; p < passes; p++) {
+            gl3.useProgram(stg3.prog);
+            gl3.bindTexture(gl3.TEXTURE_2D, stg3.tex0);
+            gl3.texImage2D(gl3.TEXTURE_2D, 0, gl3.RGBA, gl3.RGBA, gl3.UNSIGNED_BYTE, p === 0 ? currentSurface : glMasterCanvas);
+
+            const scaleRatio = Math.max(1, outW / Math.max(1, srcW));
+            const radius = Math.min(2.6, Math.max(1.1, scaleRatio * 0.95));
+
+            gl3.uniform2f(u3_texel, 1.0 / outW, 1.0 / outH);
+            gl3.uniform1f(u3_sharp, perPassSharp);
+            gl3.uniform1f(u3_micro, perPassMicro);
+            gl3.uniform1f(u3_clarity, perPassClarity);
+            gl3.uniform1f(u3_radius, radius);
+            gl3.uniform1f(u3_contrast, st.contrast);
+            gl3.uniform1f(u3_saturation, st.saturation);
+            gl3.uniform1f(u3_skinSmooth, p === 0 ? st.skinSmooth : 0.0);
+            gl3.uniform1f(u3_animeBoost, p === passes - 1 ? st.animeBoost : 0.0);
+            gl3.uniform1f(u3_applyGrade, p === passes - 1 ? 1.0 : 0.0);
+            gl3.drawArrays(gl3.TRIANGLE_STRIP, 0, 4);
+          }
+
+          gl3.finish();
+          return glMasterCanvas;
+        }
+      };
+    })();
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function formatEtaText(remainingSec) {
+      if (!Number.isFinite(remainingSec) || remainingSec <= 0) return 'Hampir selesai...';
+      const total = Math.ceil(remainingSec);
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      if (mins >= 1) return `Estimasi sisa waktu: ~${mins} menit ${secs} detik`;
+      return `Estimasi sisa waktu: ~${secs} detik`;
+    }
+
+    trimStartSlider.addEventListener('input', () => {
+      const cur = getCurrentVideo();
+      if (!cur) return;
+      const start = Number(trimStartSlider.value) || 0;
+      const end = Math.min(cur.origDurationSec, start + MAX_CLIP_SECONDS);
+      cur.trimStartSec = start;
+      trimRangeLabel.textContent = `${formatMMSS(start)} – ${formatMMSS(end)}`;
+      try { stageVideoPlayer.currentTime = start; } catch (e) {}
+    });
+
+    stabilizerToggle.addEventListener('change', () => {
+      const cur = getCurrentVideo();
+      if (cur) cur.useStabilizer = stabilizerToggle.checked;
+    });
+
+    watermarkToggle.addEventListener('change', () => {
+      const cur = getCurrentVideo();
+      if (cur) cur.useWatermark = watermarkToggle.checked;
+    });
+
+    function updateSplitPosition(pct) {
+      const val = Math.max(0, Math.min(100, pct));
+      splitOrigLayer.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+      splitDividerLine.style.left = `${val}%`;
+    }
+
+    function syncSplitVideoTimeline(autoPlayIfPlaying) {
+      const cur = getCurrentVideo();
+      if (!cur || compareViewMode !== 'split') return;
+      const trimOffset = cur.trimStartSec || 0;
+      const targetOrigTime = Math.max(0, (stageVideoPlayer.currentTime || 0) + trimOffset);
+      try {
+        if (Math.abs((splitOrigVideo.currentTime || 0) - targetOrigTime) > 0.15) {
+          splitOrigVideo.currentTime = targetOrigTime;
+        }
+      } catch (e) {}
+      if (autoPlayIfPlaying && !stageVideoPlayer.paused && !stageVideoPlayer.ended) {
+        splitOrigVideo.play().catch(() => {});
+      } else {
+        splitOrigVideo.pause();
+      }
+    }
+
+    function applyCompareViewMode(mode) {
+      const cur = getCurrentVideo();
+      compareViewMode = mode;
+      btnViewHd.classList.toggle('active', mode === 'hd');
+      btnViewOrig.classList.toggle('active', mode === 'orig');
+      btnViewSplit.classList.toggle('active', mode === 'split');
+
+      if (!cur || !cur.isHD) {
+        splitOrigLayer.classList.add('hidden');
+        splitDividerLine.classList.add('hidden');
+        splitRangeInput.classList.add('hidden');
+        splitOrigVideo.pause();
+        return;
+      }
+
+      const wasPlaying = !stageVideoPlayer.paused && !stageVideoPlayer.ended;
+      const prevTime = stageVideoPlayer.currentTime || 0;
+      const trimOffset = cur.trimStartSec || 0;
+      const outDims = cur.outWidth && cur.outHeight ? ` (${cur.outWidth}×${cur.outHeight})` : '';
+
+      if (mode === 'orig') {
+        splitOrigLayer.classList.add('hidden');
+        splitDividerLine.classList.add('hidden');
+        splitRangeInput.classList.add('hidden');
+        splitOrigVideo.pause();
+
+        if (stageVideoPlayer.src !== cur.originalUrl) {
+          isSwitchingSource = true;
+          stageVideoPlayer.src = cur.originalUrl;
+          stageVideoPlayer.onloadedmetadata = () => {
+            try { stageVideoPlayer.currentTime = prevTime + trimOffset; } catch (e) {}
+            if (wasPlaying) stageVideoPlayer.play().catch(() => {});
+            syncPlayStopButtonUI();
+            isSwitchingSource = false;
+            stageVideoPlayer.onloadedmetadata = null;
+          };
+        }
+        videoMetaBadge.textContent = `VIDEO ASLI • ${cur.origInfo ? cur.origInfo.fullName : ''}`;
+        videoMetaBadge.classList.remove('hd');
+      } else if (mode === 'split') {
+        splitOrigLayer.classList.remove('hidden');
+        splitDividerLine.classList.remove('hidden');
+        splitRangeInput.classList.remove('hidden');
+        updateSplitPosition(Number(splitRangeInput.value) || 50);
+
+        if (splitOrigVideo.src !== cur.originalUrl) {
+          splitOrigVideo.src = cur.originalUrl;
+        }
+
+        if (stageVideoPlayer.src !== cur.enhancedUrl) {
+          isSwitchingSource = true;
+          stageVideoPlayer.src = cur.enhancedUrl;
+          stageVideoPlayer.onloadedmetadata = () => {
+            const mappedHdTime = Math.max(0, prevTime - trimOffset);
+            try { stageVideoPlayer.currentTime = mappedHdTime; } catch (e) {}
+            if (wasPlaying) stageVideoPlayer.play().catch(() => {});
+            syncPlayStopButtonUI();
+            syncSplitVideoTimeline(wasPlaying);
+            isSwitchingSource = false;
+            stageVideoPlayer.onloadedmetadata = null;
+          };
+        } else {
+          syncSplitVideoTimeline(wasPlaying);
+        }
+
+        videoMetaBadge.textContent = `BANDINGKAN: ASLI vs ${cur.resLabel}`;
+        videoMetaBadge.classList.add('hd');
+      } else {
+        splitOrigLayer.classList.add('hidden');
+        splitDividerLine.classList.add('hidden');
+        splitRangeInput.classList.add('hidden');
+        splitOrigVideo.pause();
+
+        if (stageVideoPlayer.src !== cur.enhancedUrl) {
+          isSwitchingSource = true;
+          stageVideoPlayer.src = cur.enhancedUrl;
+          stageVideoPlayer.onloadedmetadata = () => {
+            const mappedHdTime = Math.max(0, prevTime - trimOffset);
+            try { stageVideoPlayer.currentTime = mappedHdTime; } catch (e) {}
+            if (wasPlaying) stageVideoPlayer.play().catch(() => {});
+            syncPlayStopButtonUI();
+            isSwitchingSource = false;
+            stageVideoPlayer.onloadedmetadata = null;
+          };
+        }
+        videoMetaBadge.textContent = `${cur.resLabel}${outDims}`;
+        videoMetaBadge.classList.add('hd');
+      }
+    }
+
+    btnViewHd.addEventListener('click', () => applyCompareViewMode('hd'));
+    btnViewOrig.addEventListener('click', () => applyCompareViewMode('orig'));
+    btnViewSplit.addEventListener('click', () => applyCompareViewMode('split'));
+    splitRangeInput.addEventListener('input', () => {
+      updateSplitPosition(Number(splitRangeInput.value) || 50);
+    });
+
+    function applyOwnerGlobalControls() {
+      if (globalConfig.siteOpen === false) {
+        maintenanceHeading.textContent = 'Studio Sedang Ditutup Sementara';
+        maintenanceText.textContent = globalConfig.maintenanceMsg || 'Website sedang dalam pemeliharaan oleh Owner.';
+        maintenanceOverlay.classList.remove('hidden');
+      } else if (globalConfig.enableHdVideo === false) {
+        maintenanceHeading.textContent = 'Fitur HD Video Nonaktif';
+        maintenanceText.textContent = 'Halaman HD Video sedang dinonaktifkan sementara oleh Owner.';
+        maintenanceOverlay.classList.remove('hidden');
+      } else {
+        maintenanceOverlay.classList.add('hidden');
+      }
+
+      if (globalConfig.announcement) {
+        announcementBar.textContent = globalConfig.announcement;
+        announcementBar.classList.remove('hidden');
+      } else {
+        announcementBar.classList.add('hidden');
+      }
+    }
+
+    async function fetchAccountState() {
+      if (!activeUsername) {
+        window.location.href = 'index.html';
+        return;
+      }
+      accountUserTag.textContent = `@${activeUsername}`;
+      try {
+        const [cfgRes, limRes] = await Promise.all([
+          fetch('/api/config'),
+          fetch(`/api/limit?username=${encodeURIComponent(activeUsername)}`)
+        ]);
+        if (cfgRes.ok) {
+          globalConfig = { ...globalConfig, ...(await cfgRes.json()) };
+          applyOwnerGlobalControls();
+        }
+        if (limRes.ok) {
+          const limData = await limRes.json();
+          videoTokens = typeof limData.videoTokens === 'number' ? limData.videoTokens : 0;
+        } else {
+          localStorage.removeItem('uhd_account_user');
+          window.location.href = 'index.html';
+          return;
+        }
+      } catch (e) {}
+      renderVideoPage();
+    }
+
+    function syncVideoTokenUI() {
+      headerTokenCount.textContent = `${videoTokens} TOKEN`;
+      uploadVideoBtn.disabled = false;
+      uploadVideoBtnLabel.textContent = 'Pilih Video dari Galeri HP (Bisa Banyak)';
+
+      if (videoTokens <= 0) {
+        headerTokenPill.classList.add('exhausted');
+        accountLimitBanner.classList.add('exhausted');
+        accountLimitMsg.textContent = `Saldo 0 Token — 720p HD tetap GRATIS! (Klaim token di Home untuk 1080p/2K/4K)`;
+      } else {
+        headerTokenPill.classList.remove('exhausted');
+        accountLimitBanner.classList.remove('exhausted');
+        accountLimitMsg.textContent = `Saldo: ${videoTokens} Token • 720p Gratis | 1080p (1) | 2K (3) | 4K (4)`;
+      }
+    }
+
+    async function consumeAccountVideoTokens(cost) {
+      if (cost <= 0) return;
+      for (let i = 0; i < cost; i++) {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'consume', username: activeUsername, type: 'video' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          videoTokens = typeof data.videoTokens === 'number' ? data.videoTokens : 0;
+          syncVideoTokenUI();
+          throw new Error(data.error || 'Token tidak mencukupi');
+        }
+        videoTokens = typeof data.videoTokens === 'number' ? data.videoTokens : Math.max(0, videoTokens - 1);
+      }
+      syncVideoTokenUI();
+    }
+
+    async function callVercelAI(payload) {
+      let k = (globalConfig.apiKey || '').trim();
+      if (k.startsWith('Ht-')) k = 'ht-' + k.slice(3);
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: k, payload })
+      });
+      const rawText = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return JSON.parse(rawText);
+    }
+
+    function captureSampleFrameDataUrl(videoEl) {
+      try {
+        const vw = videoEl.videoWidth || 640;
+        const vh = videoEl.videoHeight || 360;
+        const scale = Math.min(1, 512 / Math.max(vw, vh));
+        const sw = Math.max(64, Math.round(vw * scale));
+        const sh = Math.max(64, Math.round(vh * scale));
+        const tempC = document.createElement('canvas');
+        tempC.width = sw;
+        tempC.height = sh;
+        const tCtx = tempC.getContext('2d');
+        tCtx.drawImage(videoEl, 0, 0, sw, sh);
+        return tempC.toDataURL('image/jpeg', 0.85);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function analyzeVideoBlurWithAI(videoEl, fromShort, targetLabel, baseSharpAmount) {
+      const fallback = {
+        sharpAmount: baseSharpAmount,
+        diagnosis: '4-Pass Lanczos + Temporal De-Blur aktif'
+      };
+
+      try {
+        const frameDataUrl = captureSampleFrameDataUrl(videoEl);
+        const promptText = `Analisa tingkat blur dan noise pada frame video (${fromShort} → ${targetLabel}) ini. Tentukan kekuatan penajaman tepi (sharpAmount antara 1.65 sampai 3.10) untuk menghilangkan buram hingga jernih sempurna tanpa halo. Balas HANYA JSON: {"sharpAmount": 2.4, "diagnosis": "ringkasan 5 kata"}`;
+
+        const userContent = frameDataUrl
+          ? [
+              { type: 'text', text: promptText },
+              { type: 'image_url', image_url: { url: frameDataUrl } }
+            ]
+          : promptText;
+
+        const data = await callVercelAI({
+          model: globalConfig.model,
+          messages: [{ role: 'user', content: userContent }],
+          max_tokens: 100
+        });
+
+        const rawReply = data.choices?.[0]?.message?.content || '';
+        const match = rawReply.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          return {
+            sharpAmount: Math.max(1.55, Math.min(3.15, Number(parsed.sharpAmount) || baseSharpAmount)),
+            diagnosis: String(parsed.diagnosis || '4-Pass Master De-Blur presisi').slice(0, 50)
+          };
+        }
+      } catch (e) {}
+
+      return fallback;
+    }
+
+    function syncPlayStopButtonUI() {
+      if (stageVideoPlayer.paused || stageVideoPlayer.ended) {
+        playStopIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+        playStopLabel.textContent = 'Play';
+      } else {
+        playStopIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5"></rect>';
+        playStopLabel.textContent = 'Stop';
+      }
+    }
+
+    function togglePlayStopVideo() {
+      if (!stageVideoPlayer.src || isProcessing) return;
+      if (stageVideoPlayer.paused || stageVideoPlayer.ended) {
+        stageVideoPlayer.play().catch(() => {});
+        if (compareViewMode === 'split') syncSplitVideoTimeline(true);
+      } else {
+        stageVideoPlayer.pause();
+        splitOrigVideo.pause();
+      }
+      syncPlayStopButtonUI();
+    }
+
+    videoPlayStopBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlayStopVideo(); });
+    stageVideoPlayer.addEventListener('click', togglePlayStopVideo);
+    videoReplayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = getCurrentVideo();
+      if (!stageVideoPlayer.src || isProcessing) return;
+      const startPos = (cur && (!cur.isHD || compareViewMode === 'orig')) ? (cur.trimStartSec || 0) : 0;
+      try { stageVideoPlayer.currentTime = startPos; } catch (err) {}
+      stageVideoPlayer.play().catch(() => {});
+      if (compareViewMode === 'split') syncSplitVideoTimeline(true);
+      syncPlayStopButtonUI();
+    });
+    stageVideoPlayer.addEventListener('play', () => {
+      syncPlayStopButtonUI();
+      if (compareViewMode === 'split') syncSplitVideoTimeline(true);
+    });
+    stageVideoPlayer.addEventListener('pause', () => {
+      syncPlayStopButtonUI();
+      splitOrigVideo.pause();
+    });
+    stageVideoPlayer.addEventListener('ended', () => {
+      syncPlayStopButtonUI();
+      splitOrigVideo.pause();
+    });
+    stageVideoPlayer.addEventListener('seeked', () => {
+      if (compareViewMode === 'split') syncSplitVideoTimeline(!stageVideoPlayer.paused);
+    });
+
+    function classifyVideoResolution(w, h) {
+      if (!w || !h) return { shortName: 'SD', fullName: 'SD', rank: 480, dims: '' };
+      const shortSide = Math.min(w, h);
+      const longSide = Math.max(w, h);
+      const dims = `${w}×${h}`;
+
+      if (shortSide >= 2000 || longSide >= 3500) return { shortName: '4K', fullName: '4K UHD', rank: 2160, dims };
+      if (shortSide >= 1350 || longSide >= 2400) return { shortName: '2K', fullName: '2K QHD', rank: 1440, dims };
+      if (shortSide >= 1000 || longSide >= 1800) return { shortName: '1080p', fullName: '1080p FHD', rank: 1080, dims };
+      if (shortSide >= 680 || longSide >= 1200) return { shortName: '720p', fullName: '720p HD', rank: 720, dims };
+      if (shortSide >= 430 || longSide >= 800) return { shortName: '480p', fullName: '480p SD', rank: 480, dims };
+      return { shortName: '360p', fullName: '360p', rank: 360, dims };
+    }
+
+    function syncStyleAndResCardsUI() {
+      const cur = getCurrentVideo();
+      const selRes = cur ? cur.targetResKey : (videoTokens > 0 ? '1080p' : '720p');
+      const selStyle = cur ? cur.styleKey : 'natural';
+
+      styleCardBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.style === selStyle);
+      });
+
+      resCardBtns.forEach(btn => {
+        const key = btn.dataset.res;
+        const preset = RES_PRESETS[key];
+        if (!preset) return;
+        btn.classList.toggle('active', key === selRes);
+        btn.classList.toggle('insufficient', preset.tokenCost > videoTokens);
+      });
+
+      const activePreset = RES_PRESETS[selRes] || RES_PRESETS['1080p'];
+      const activeStyle = STYLE_PRESETS[selStyle] || STYLE_PRESETS.natural;
+      const costText = activePreset.tokenCost === 0 ? 'GRATIS (0 Token)' : `${activePreset.tokenCost} Token`;
+      stepLadderHint.textContent = `Target: ${activePreset.label} ${activePreset.tag} • Gaya: ${activeStyle.label} • Biaya: ${costText}`;
+      updateActionButtonLabel();
+    }
+
+    styleCardBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isProcessing) return;
+        const cur = getCurrentVideo();
+        const key = btn.dataset.style;
+        if (!STYLE_PRESETS[key] || !cur) return;
+        cur.styleKey = key;
+        syncStyleAndResCardsUI();
+      });
+    });
+
+    resCardBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isProcessing) return;
+        const cur = getCurrentVideo();
+        const key = btn.dataset.res;
+        if (!RES_PRESETS[key] || !cur) return;
+        cur.targetResKey = key;
+        syncStyleAndResCardsUI();
+        renderQueueChips();
+      });
+    });
+
+    function openVideoGalleryPicker(append) {
+      if (isProcessing) return;
+      pickerAppendMode = Boolean(append);
+      videoFileInput.click();
+    }
+
+    uploadVideoBtn.addEventListener('click', () => openVideoGalleryPicker(false));
+    queueAddMoreBtn.addEventListener('click', () => openVideoGalleryPicker(true));
+    changeVideoBtn.addEventListener('click', () => openVideoGalleryPicker(false));
+
+    videoFileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      if (!pickerAppendMode) {
+        videoQueue.forEach(item => {
+          if (item.originalUrl) URL.revokeObjectURL(item.originalUrl);
+          if (item.enhancedUrl) URL.revokeObjectURL(item.enhancedUrl);
+        });
+        videoQueue = [];
+        activeQueueIndex = -1;
+      }
+
+      const defaultRes = videoTokens > 0 ? '1080p' : '720p';
+      files.forEach(file => {
+        const originalUrl = URL.createObjectURL(file);
+        const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+        const origExt = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+
+        videoQueue.push({
+          id: Date.now() + Math.random(),
+          name: file.name,
+          originalUrl,
+          enhancedUrl: null,
+          enhancedBlob: null,
+          isHD: false,
+          origWidth: 0, origHeight: 0, origInfo: null,
+          outWidth: 0, outHeight: 0, outInfo: null,
+          resLabel: '', origExt, outExt: origExt,
+          origDurationSec: 0, trimStartSec: 0,
+          targetResKey: defaultRes,
+          styleKey: 'natural',
+          useStabilizer: false,
+          useWatermark: false,
+          statusText: 'Mendeteksi resolusi video asli...'
+        });
+      });
+
+      if (activeQueueIndex === -1 && videoQueue.length > 0) {
+        activeQueueIndex = 0;
+      }
+
+      compareViewMode = 'hd';
+      videoFileInput.value = '';
+      renderVideoPage();
+    });
+
+    stageVideoPlayer.addEventListener('loadedmetadata', () => {
+      if (isSwitchingSource) return;
+      const cur = getCurrentVideo();
+      const vw = stageVideoPlayer.videoWidth;
+      const vh = stageVideoPlayer.videoHeight;
+      if (vw > 0 && vh > 0) videoStagePreview.style.aspectRatio = `${vw} / ${vh}`;
+      syncPlayStopButtonUI();
+      if (!cur) return;
+
+      const rawDur = stageVideoPlayer.duration;
+      if (!cur.isHD && Number.isFinite(rawDur) && rawDur > 0) {
+        cur.origDurationSec = rawDur;
+        if (rawDur > MAX_CLIP_SECONDS + 0.5) {
+          trimCard.classList.remove('hidden');
+          const maxStart = Math.max(1, Math.floor(rawDur - MAX_CLIP_SECONDS));
+          trimStartSlider.max = maxStart;
+          trimStartSlider.value = cur.trimStartSec || 0;
+          const endSec = Math.min(rawDur, (cur.trimStartSec || 0) + MAX_CLIP_SECONDS);
+          trimRangeLabel.textContent = `${formatMMSS(cur.trimStartSec || 0)} – ${formatMMSS(endSec)} (Total ${formatMMSS(rawDur)})`;
+        } else {
+          trimCard.classList.add('hidden');
+        }
+      } else {
+        trimCard.classList.add('hidden');
+      }
+
+      if (!cur.isHD && vw > 0 && vh > 0) {
+        cur.origWidth = vw;
+        cur.origHeight = vh;
+        cur.origInfo = classifyVideoResolution(vw, vh);
+        videoMetaBadge.textContent = `ASLI • ${cur.origInfo.fullName} (${vw}×${vh})`;
+        videoMetaBadge.classList.remove('hd');
+
+        cur.statusText = `Terdeteksi Asli: ${cur.origInfo.fullName} (${vw}×${vh}). Pilih resolusi & gaya di bawah.`;
+        stageStatusText.textContent = cur.statusText;
+        syncStyleAndResCardsUI();
+      } else if (cur.isHD && vw > 0 && vh > 0) {
+        const actualOut = classifyVideoResolution(vw, vh);
+        cur.outInfo = actualOut;
+        if (compareViewMode === 'hd') {
+          videoMetaBadge.textContent = `${actualOut.fullName} (${vw}×${vh})`;
+          videoMetaBadge.classList.add('hd');
+        }
+        stageStatusText.textContent = cur.statusText;
+        syncStyleAndResCardsUI();
+      }
+    });
+
+    function updateActionButtonLabel() {
+      const cur = getCurrentVideo();
+      const selRes = cur ? cur.targetResKey : '1080p';
+      const preset = RES_PRESETS[selRes] || RES_PRESETS['1080p'];
+      const currentInfo = cur ? (cur.outInfo || cur.origInfo) : null;
+      const fromShort = currentInfo ? currentInfo.shortName : '';
+
+      if (preset.tokenCost > videoTokens) {
+        runHdVideoBtn.disabled = true;
+        runHdVideoBtnLabel.textContent = `Token Kurang untuk ${preset.label} (Butuh ${preset.tokenCost} Token • Saldo ${videoTokens})`;
+      } else {
+        runHdVideoBtn.disabled = false;
+        const costBadge = preset.tokenCost === 0 ? 'GRATIS' : `${preset.tokenCost} Token`;
+        runHdVideoBtnLabel.textContent = `Render Sempurna (${fromShort ? fromShort + ' → ' : ''}${preset.label} ${preset.tag} • ${costBadge})`;
+      }
+
+      const pendingItems = videoQueue.filter(v => !v.isHD);
+      if (pendingItems.length > 1) {
+        const totalCost = pendingItems.reduce((acc, v) => acc + ((RES_PRESETS[v.targetResKey] || RES_PRESETS['1080p']).tokenCost), 0);
+        runBatchAllBtn.classList.remove('hidden');
+        if (totalCost > videoTokens) {
+          runBatchAllBtn.disabled = true;
+          runBatchAllBtnLabel.textContent = `Antrean ${pendingItems.length} Video (Butuh ${totalCost} Token • Saldo ${videoTokens})`;
+        } else {
+          runBatchAllBtn.disabled = false;
+          const costLbl = totalCost === 0 ? 'GRATIS' : `${totalCost} Token`;
+          runBatchAllBtnLabel.textContent = `Proses Semua Antrean (${pendingItems.length} Video • ${costLbl})`;
+        }
+      } else {
+        runBatchAllBtn.classList.add('hidden');
+      }
+    }
+
+    function renderQueueChips() {
+      if (videoQueue.length === 0) {
+        queueBarWrap.classList.add('hidden');
+        return;
+      }
+      queueBarWrap.classList.remove('hidden');
+      const doneCount = videoQueue.filter(v => v.isHD).length;
+      queueSummaryLabel.textContent = `Antrean Studio (${doneCount}/${videoQueue.length} Selesai)`;
+
+      queueChipsRow.innerHTML = '';
+      videoQueue.forEach((item, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'queue-chip' + (idx === activeQueueIndex ? ' active' : '') + (item.isHD ? ' done' : '');
+        const p = RES_PRESETS[item.targetResKey] || RES_PRESETS['1080p'];
+        const badgeText = item.isHD ? `✓ ${item.resLabel}` : p.label;
+        const shortName = item.name.length > 14 ? item.name.slice(0, 12) + '…' : item.name;
+        chip.innerHTML = `<span>#${idx + 1} ${shortName}</span><span class="queue-chip-badge">${badgeText}</span>`;
+        chip.addEventListener('click', () => {
+          if (isProcessing) return;
+          activeQueueIndex = idx;
+          compareViewMode = 'hd';
+          renderVideoPage();
+        });
+        queueChipsRow.appendChild(chip);
+      });
+    }
+
+    function renderVideoPage() {
+      syncVideoTokenUI();
+      const cur = getCurrentVideo();
+
+      if (!cur) {
+        videoTopBar.classList.remove('hidden');
+        videoEmptyState.style.display = 'flex';
+        queueBarWrap.classList.add('hidden');
+        studioStageCard.classList.remove('show');
+        manualCompareBar.classList.add('hidden');
+        trimCard.classList.add('hidden');
+        videoStagePreview.style.aspectRatio = '1 / 1';
+        stageVideoPlayer.pause();
+        stageVideoPlayer.removeAttribute('src');
+        splitOrigVideo.pause();
+        splitOrigVideo.removeAttribute('src');
+        syncPlayStopButtonUI();
+        return;
+      }
+
+      videoTopBar.classList.add('hidden');
+      videoEmptyState.style.display = 'none';
+      studioStageCard.classList.add('show');
+      renderQueueChips();
+
+      if (isProcessing) {
+        manualCompareBar.classList.add('hidden');
+        customVideoControls.classList.add('hidden');
+        stageControls.classList.add('hidden');
+        hdLoadingOverlay.classList.add('show');
+        return;
+      }
+
+      hdLoadingOverlay.classList.remove('show');
+      customVideoControls.classList.remove('hidden');
+      stageControls.classList.remove('hidden');
+
+      stabilizerToggle.checked = Boolean(cur.useStabilizer);
+      watermarkToggle.checked = Boolean(cur.useWatermark);
+
+      preHdSetupGroup.classList.toggle('hidden', cur.isHD);
+      manualCompareBar.classList.toggle('hidden', !cur.isHD);
+      stageDownloadBtn.classList.toggle('primary-dl', cur.isHD);
+
+      stageStatusText.textContent = cur.statusText;
+      stageStatusBox.classList.toggle('enhanced', cur.isHD);
+
+      if (cur.isHD) {
+        applyCompareViewMode(compareViewMode);
+      } else {
+        splitOrigLayer.classList.add('hidden');
+        splitDividerLine.classList.add('hidden');
+        splitRangeInput.classList.add('hidden');
+        if (stageVideoPlayer.src !== cur.originalUrl) {
+          stageVideoPlayer.src = cur.originalUrl;
+        }
+        if (cur.origInfo) {
+          videoMetaBadge.textContent = `ASLI • ${cur.origInfo.fullName} (${cur.origInfo.dims})`;
+          videoMetaBadge.classList.remove('hd');
+        }
+        syncStyleAndResCardsUI();
+      }
+
+      syncPlayStopButtonUI();
+    }
+
+    // Integrasi Tombol Unduh Video ke Galeri Perangkat via storage-helper.js
+    stageDownloadBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const cur = getCurrentVideo();
+      if (!cur) return;
+      
+      const targetUrl = cur.enhancedUrl || cur.originalUrl;
+      if (!targetUrl) return;
+
+      stageDownloadBtn.textContent = 'Menyimpan ke Galeri...';
+      stageDownloadBtn.style.pointerEvents = 'none';
+
+      try {
+        const stamp = new Date().toLocaleTimeString('id-ID').replace(/\./g, '-');
+        const fileName = cur.isHD
+          ? `UltraHD-Master-${cur.resLabel.replace(/\s+/g, '')}-${stamp}.${cur.outExt}`
+          : `Video-Asli-${stamp}.${cur.origExt}`;
+        const mimeType = cur.outExt === 'mp4' ? 'video/mp4' : 'video/webm';
+
+        const blob = cur.enhancedBlob || await (await fetch(targetUrl)).blob();
+
+        await window.UltraHDStorage.saveMediaToGallery(
+          blob,
+          fileName,
+          mimeType
+        );
+        stageDownloadBtn.textContent = 'Berhasil Disimpan!';
+      } catch (err) {
+        alert('Gagal menyimpan ke galeri: ' + err.message);
+        stageDownloadBtn.textContent = 'Unduh';
+      } finally {
+        setTimeout(() => {
+          stageDownloadBtn.textContent = 'Unduh';
+          stageDownloadBtn.style.pointerEvents = 'auto';
+        }, 2500);
+      }
+    });
+
+    stageShareBtn.addEventListener('click', async () => {
+      const cur = getCurrentVideo();
+      if (!cur) return;
+      try {
+        const targetUrl = cur.enhancedUrl || cur.originalUrl;
+        const ext = cur.isHD ? cur.outExt : cur.origExt;
+        const mime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+        const fileName = cur.isHD ? `UltraHD-${cur.resLabel.replace(/\s+/g, '')}.${ext}` : cur.name;
+        const blob = cur.enhancedBlob || await (await fetch(targetUrl)).blob();
+        const file = new File([blob], fileName, { type: mime });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'HD Video Studio by kenzz',
+            text: `Video HD (${cur.resLabel || 'Original'}) dari HD Video Studio`,
+            files: [file]
+          });
+        } else {
+          stageDownloadBtn.click();
+        }
+      } catch (e) {
+        if (e && e.name !== 'AbortError') {
+          stageDownloadBtn.click();
+        }
+      }
+    });
+
+    function setVideoProgress(pct) {
+      const val = Math.max(1, Math.min(100, Math.round(pct)));
+      progressPercentText.textContent = val + '%';
+      oledSaverPercent.textContent = val + '%';
+      linearBarFill.style.width = val + '%';
+      progressRingFill.style.strokeDashoffset = RING_CIRCUMFERENCE - (val / 100) * RING_CIRCUMFERENCE;
+    }
+
+    function getSafeMimeTypes() {
+      return [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ].filter(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    }
+
+    function drawVideoWatermark(ctx, w, h, enabled) {
+      if (!enabled) return;
+      const baseText = globalConfig.defaultWatermark || 'Ultra-HD by kenzz';
+      const label = activeUsername ? `${baseText} • @${activeUsername}` : baseText;
+      const fontSize = Math.max(14, Math.round(w * 0.022));
+      ctx.save();
+      ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 5;
+      ctx.textAlign = 'right';
+      ctx.fillText(label, w - Math.round(w * 0.03), h - Math.round(h * 0.025));
+      ctx.restore();
+    }
+
+    function computeTargetDimensions(srcW, srcH, targetLong, targetShort) {
+      const isLandscape = srcW >= srcH;
+      const aspect = srcW / srcH;
+      let outW, outH;
+      if (Math.abs(aspect - 1) < 0.08) { outW = targetShort; outH = targetShort; }
+      else if (isLandscape) { outH = targetShort; outW = Math.round(outH * aspect); }
+      else { outW = targetShort; outH = Math.round(outW / aspect); }
+
+      if (outW < srcW || outH < srcH) {
+        const upScale = Math.max(srcW / outW, srcH / outH);
+        outW = Math.round(outW * upScale);
+        outH = Math.round(outH * upScale);
+      }
+      return { outW: Math.max(2, Math.round(outW / 2) * 2), outH: Math.max(2, Math.round(outH / 2) * 2) };
+    }
+
+    function seekVideoToExactTime(videoEl, targetSec) {
+      return new Promise((resolve) => {
+        const clamped = Math.max(0, Math.min(Math.max(0, (videoEl.duration || 0) - 0.005), targetSec));
+        if (Math.abs((videoEl.currentTime || 0) - clamped) < 0.0015 && videoEl.readyState >= 2) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          videoEl.removeEventListener('seeked', onSeeked);
+          clearTimeout(timer);
+          resolve();
+        };
+        const onSeeked = () => {
+          if (videoEl.requestVideoFrameCallback) {
+            videoEl.requestVideoFrameCallback(() => finish());
+          } else {
+            requestAnimationFrame(() => finish());
+          }
+        };
+        const timer = setTimeout(finish, 900);
+        videoEl.addEventListener('seeked', onSeeked);
+        try {
+          videoEl.currentTime = clamped;
+        } catch (e) {
+          finish();
+        }
+      });
+    }
+
+    async function extractOriginalAudioTrack(sourceUrl, startSec, durationSec) {
+      try {
+        const resp = await fetch(sourceUrl);
+        const arrayBuf = await resp.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+
+        const audioCtx = new AudioCtx();
+        const decodedBuffer = await audioCtx.decodeAudioData(arrayBuf);
+        if (!decodedBuffer || decodedBuffer.numberOfChannels === 0) {
+          audioCtx.close().catch(() => {});
+          return null;
+        }
+
+        const sampleRate = decodedBuffer.sampleRate;
+        const startSample = Math.max(0, Math.floor(startSec * sampleRate));
+        const frameCount = Math.max(1, Math.min(decodedBuffer.length - startSample, Math.floor(durationSec * sampleRate)));
+        if (frameCount <= 10) {
+          audioCtx.close().catch(() => {});
+          return null;
+        }
+
+        const clippedBuffer = audioCtx.createBuffer(decodedBuffer.numberOfChannels, frameCount, sampleRate);
+        for (let ch = 0; ch < decodedBuffer.numberOfChannels; ch++) {
+          const srcData = decodedBuffer.getChannelData(ch);
+          const dstData = clippedBuffer.getChannelData(ch);
+          dstData.set(srcData.subarray(startSample, startSample + frameCount));
+        }
+
+        const srcNode = audioCtx.createBufferSource();
+        srcNode.buffer = clippedBuffer;
+        const destNode = audioCtx.createMediaStreamDestination();
+        srcNode.connect(destNode);
+
+        return {
+          track: destNode.stream.getAudioTracks()[0] || null,
+          startPlayback() {
+            try {
+              if (audioCtx.state === 'suspended') audioCtx.resume();
+              srcNode.start(0);
+            } catch (e) {}
+          },
+          stopAndClose() {
+            try { srcNode.stop(); } catch (e) {}
+            try { audioCtx.close(); } catch (e) {}
+          }
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function paintComposedFrame(surface, videoEl, outW, outH, useStab, useWm) {
+      vCtx.save();
+      if (useStab) {
+        const { offsetX, offsetY, zoom } = gimbalStabilizer.computeOffset(videoEl, outW, outH);
+        const drawW = outW * zoom;
+        const drawH = outH * zoom;
+        const drawX = (outW - drawW) * 0.5 + offsetX;
+        const drawY = (outH - drawH) * 0.5 + offsetY;
+        vCtx.drawImage(surface, drawX, drawY, drawW, drawH);
+      } else {
+        vCtx.drawImage(surface, 0, 0, outW, outH);
+      }
+      vCtx.restore();
+      drawVideoWatermark(vCtx, outW, outH, useWm);
+    }
+
+    function renderMasterFrameByFrame(itemObj, preset, styleObj, sharpAmount, batchPrefixText) {
+      return new Promise((resolve, reject) => {
+        const sourceUrl = itemObj.originalUrl;
+        const startSec = itemObj.trimStartSec || 0;
+        const clipDurSec = itemObj.origDurationSec;
+        const useStab = Boolean(itemObj.useStabilizer);
+        const useWm = Boolean(itemObj.useWatermark);
+
+        hiddenSourceVideo.pause();
+        hiddenSourceVideo.removeAttribute('src');
+        hiddenSourceVideo.load();
+        hiddenSourceVideo.muted = true;
+        hiddenSourceVideo.playsInline = true;
+        hiddenSourceVideo.src = sourceUrl;
+
+        hiddenSourceVideo.onerror = () => reject(new Error('Gagal membaca file video sumber'));
+        hiddenSourceVideo.onloadedmetadata = async () => {
+          hiddenSourceVideo.onloadedmetadata = null;
+          let audioHandle = null;
+
+          try {
+            const metaDur = hiddenSourceVideo.duration;
+            const totalDur = (Number.isFinite(metaDur) && metaDur > 0) ? metaDur : (clipDurSec || 10);
+            const effectiveStart = Math.max(0, Math.min(totalDur - 0.25, startSec));
+            const maxPossibleDur = Math.max(0.25, totalDur - effectiveStart);
+            const duration = Math.min(MAX_CLIP_SECONDS, maxPossibleDur);
+
+            const srcW = hiddenSourceVideo.videoWidth || 854;
+            const srcH = hiddenSourceVideo.videoHeight || 480;
+            const { outW, outH } = computeTargetDimensions(srcW, srcH, preset.targetLong, preset.targetShort);
+
+            const targetFps = preset.fps;
+            const totalFrames = Math.max(2, Math.ceil(duration * targetFps));
+            const frameIntervalMs = 1000 / targetFps;
+
+            videoCanvas.width = outW;
+            videoCanvas.height = outH;
+            if (masterGpuEngine) masterGpuEngine.resetSequence();
+            gimbalStabilizer.reset();
+
+            loadingStagePill.textContent = `${batchPrefixText}TAHAP 2 / 4 • DEKODE AUDIO STEREO`;
+            loadingSubtext.textContent = `Menyiapkan jalur audio asli tanpa kompresi ulang...`;
+            setVideoProgress(6);
+
+            audioHandle = await extractOriginalAudioTrack(sourceUrl, effectiveStart, duration);
+
+            const canvasStream = videoCanvas.captureStream(0);
+            const videoTrack = canvasStream.getVideoTracks()[0];
+            const combinedStream = new MediaStream();
+            combinedStream.addTrack(videoTrack);
+            if (audioHandle && audioHandle.track) {
+              combinedStream.addTrack(audioHandle.track);
+            }
+
+            let recorder = null;
+            let chosenMime = '';
+            const candidates = getSafeMimeTypes();
+            for (const mime of candidates) {
+              try {
+                recorder = new MediaRecorder(combinedStream, {
+                  mimeType: mime,
+                  videoBitsPerSecond: preset.bitrate,
+                  audioBitsPerSecond: 192000
+                });
+                chosenMime = mime;
+                break;
+              } catch (e) {}
+            }
+            if (!recorder) {
+              recorder = new MediaRecorder(combinedStream);
+            }
+
+            const chunks = [];
+            recorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+
+            const stoppedPromise = new Promise((resStop, rejStop) => {
+              recorder.onerror = (ev) => rejStop(ev.error || new Error('Encoder error'));
+              recorder.onstop = () => resStop();
+            });
+
+            loadingStagePill.textContent = `${batchPrefixText}TAHAP 3 / 4 • RENDER PRESISI (${totalFrames} FRAME)`;
+            recorder.start(500);
+
+            const renderStartTime = performance.now();
+
+            await seekVideoToExactTime(hiddenSourceVideo, effectiveStart);
+            const surf0 = masterGpuEngine
+              ? masterGpuEngine.renderMasterFrame(hiddenSourceVideo, srcW, srcH, outW, outH, preset, sharpAmount, styleObj)
+              : hiddenSourceVideo;
+            paintComposedFrame(surf0, hiddenSourceVideo, outW, outH, useStab, useWm);
+            if (videoTrack.requestFrame) videoTrack.requestFrame();
+
+            if (audioHandle) audioHandle.startPlayback();
+
+            for (let f = 1; f < totalFrames; f++) {
+              const frameTimestamp = effectiveStart + (f / targetFps);
+              const stepBegin = performance.now();
+
+              await seekVideoToExactTime(hiddenSourceVideo, frameTimestamp);
+
+              const surfF = masterGpuEngine
+                ? masterGpuEngine.renderMasterFrame(hiddenSourceVideo, srcW, srcH, outW, outH, preset, sharpAmount, styleObj)
+                : hiddenSourceVideo;
+              paintComposedFrame(surfF, hiddenSourceVideo, outW, outH, useStab, useWm);
+
+              const elapsedInStep = performance.now() - stepBegin;
+              if (elapsedInStep < frameIntervalMs) {
+                await new Promise(r => setTimeout(r, frameIntervalMs - elapsedInStep));
+              }
+
+              if (videoTrack.requestFrame) videoTrack.requestFrame();
+
+              if (f % 3 === 0 || f === totalFrames - 1) {
+                const ratio = f / (totalFrames - 1);
+                setVideoProgress(8 + ratio * 84);
+
+                const elapsedTotalSec = (performance.now() - renderStartTime) / 1000;
+                const avgSecPerFrame = elapsedTotalSec / f;
+                const remainingFrames = totalFrames - 1 - f;
+                const etaStr = formatEtaText(remainingFrames * avgSecPerFrame);
+
+                loadingEtaBadge.textContent = etaStr;
+                const statusLine = `${batchPrefixText}Frame ${f + 1}/${totalFrames} (${Math.round(ratio * 100)}%) • ${outW}×${outH} (${styleObj.label})`;
+                loadingSubtext.textContent = statusLine;
+                oledSaverDetail.textContent = `${statusLine}\n${etaStr}`;
+              }
+            }
+
+            loadingStagePill.textContent = `${batchPrefixText}TAHAP 4 / 4 • FINALISASI HEADER & AUDIO`;
+            loadingEtaBadge.textContent = 'Mengunci durasi video & kualitas akhir...';
+            loadingSubtext.textContent = 'Menyimpan aliran bitstream resolusi tinggi...';
+            setVideoProgress(93);
+
+            await new Promise(r => setTimeout(r, 300));
+            if (recorder.state !== 'inactive') recorder.stop();
+            await stoppedPromise;
+
+            if (audioHandle) audioHandle.stopAndClose();
+
+            if (chunks.length === 0) {
+              throw new Error('Hasil rekaman kosong');
+            }
+
+            const finalMime = recorder.mimeType || chosenMime || 'video/webm';
+            const outExt = finalMime.includes('mp4') ? 'mp4' : 'webm';
+            const exactDurationMs = Math.round(duration * 1000);
+
+            let blob = new Blob(chunks, { type: finalMime });
+            if (outExt === 'webm') {
+              blob = await injectWebmDuration(blob, exactDurationMs);
+            }
+
+            const url = URL.createObjectURL(blob);
+            resolve({ url, blob, outExt, width: outW, height: outH, fps: targetFps });
+          } catch (err) {
+            if (audioHandle) audioHandle.stopAndClose();
+            reject(err);
+          }
+        };
+      });
+    }
+
+    async function processSingleQueueItem(index, batchLabel) {
+      const item = videoQueue[index];
+      if (!item) return;
+      activeQueueIndex = index;
+      renderQueueChips();
+
+      const preset = RES_PRESETS[item.targetResKey] || RES_PRESETS['1080p'];
+      const styleObj = STYLE_PRESETS[item.styleKey] || STYLE_PRESETS.natural;
+      if (preset.tokenCost > videoTokens) {
+        item.statusText = `Token tidak cukup untuk ${preset.label} (butuh ${preset.tokenCost} Token).`;
+        return;
+      }
+
+      const fromShort = item.origInfo ? item.origInfo.shortName : 'Asli';
+      loadingHeadlineText.textContent = `${batchLabel}MASTER RENDER ${preset.label} ${preset.tag} (${styleObj.label})`;
+      loadingStagePill.textContent = `${batchLabel}TAHAP 1 / 4 • ANALISA AI & KALIBRASI SHADER`;
+      loadingEtaBadge.textContent = 'Estimasi waktu: sedang menganalisa kepadatan frame...';
+      loadingSubtext.textContent = 'Menjaga layar tetap aktif selama proses kualitas maksimal...';
+      setVideoProgress(2);
+
+      const aiParams = await analyzeVideoBlurWithAI(stageVideoPlayer, fromShort, preset.label, preset.sharpAmount);
+      setVideoProgress(5);
+
+      const result = await renderMasterFrameByFrame(item, preset, styleObj, aiParams.sharpAmount, batchLabel);
+      await consumeAccountVideoTokens(preset.tokenCost);
+
+      if (item.enhancedUrl) URL.revokeObjectURL(item.enhancedUrl);
+      const actualOut = classifyVideoResolution(result.width, result.height);
+      const origLabel = item.origInfo ? item.origInfo.shortName : fromShort;
+
+      item.enhancedUrl = result.url;
+      item.enhancedBlob = result.blob;
+      item.outExt = result.outExt;
+      item.outWidth = result.width;
+      item.outHeight = result.height;
+      item.outInfo = actualOut;
+      item.isHD = true;
+      item.resLabel = actualOut.fullName;
+
+      loadingSubtext.textContent = 'Menyimpan hasil video ke riwayat akun...';
+      let savedCloud = false;
+      if (window.StudioHistory && result.blob) {
+        const savedRes = await window.StudioHistory.saveMediaToAccount({
+          username: activeUsername,
+          mediaType: 'video',
+          resolutionLabel: `${actualOut.fullName} (${styleObj.label})`,
+          fileBlob: result.blob,
+          fileExt: result.outExt
+        });
+        savedCloud = Boolean(savedRes && savedRes.ok);
+      }
+      setVideoProgress(100);
+
+      const cloudNote = savedCloud ? ' • Tersimpan di Riwayat Akun' : '';
+      const costInfo = preset.tokenCost === 0 ? 'Gratis (0 Token)' : `-${preset.tokenCost} Token`;
+      const stabNote = item.useStabilizer ? ' + Stabilizer' : '';
+      item.statusText = `Sempurna (${styleObj.label}${stabNote}): ${origLabel} → ${actualOut.fullName} (${costInfo})${cloudNote}. Sisa Token: ${videoTokens}.`;
+    }
+
+    runHdVideoBtn.addEventListener('click', async () => {
+      const cur = getCurrentVideo();
+      if (!cur || isProcessing) return;
+
+      isProcessing = true;
+      stageVideoPlayer.pause();
+      splitOrigVideo.pause();
+      syncPlayStopButtonUI();
+      renderVideoPage();
+
+      await requestScreenWakeLock();
+      try {
+        await processSingleQueueItem(activeQueueIndex, '');
+        compareViewMode = 'hd';
+        notifyRenderCompleted();
+      } catch (err) {
+        const reason = err && err.message ? ` (${err.message})` : '';
+        cur.statusText = `Gagal memproses video di perangkat ini${reason}.`;
+      } finally {
+        releaseScreenWakeLock();
+      }
+
+      isProcessing = false;
+      renderVideoPage();
+    });
+
+    runBatchAllBtn.addEventListener('click', async () => {
+      if (isProcessing || videoQueue.length === 0) return;
+      const pendingIndices = videoQueue.map((v, idx) => (!v.isHD ? idx : -1)).filter(idx => idx !== -1);
+      if (pendingIndices.length === 0) return;
+
+      isProcessing = true;
+      stageVideoPlayer.pause();
+      splitOrigVideo.pause();
+      syncPlayStopButtonUI();
+      renderVideoPage();
+
+      await requestScreenWakeLock();
+      try {
+        for (let i = 0; i < pendingIndices.length; i++) {
+          const qIdx = pendingIndices[i];
+          const label = `[Video ${i + 1}/${pendingIndices.length}] `;
+          await processSingleQueueItem(qIdx, label);
+        }
+        compareViewMode = 'hd';
+        notifyRenderCompleted();
+      } catch (err) {
+        const cur = getCurrentVideo();
+        if (cur) {
+          const reason = err && err.message ? ` (${err.message})` : '';
+          cur.statusText = `Antrean berhenti sebagian${reason}.`;
+        }
+      } finally {
+        releaseScreenWakeLock();
+      }
+
+      isProcessing = false;
+      renderVideoPage();
+    });
+
+    stageDeleteBtn.addEventListener('click', () => {
+      if (isProcessing || activeQueueIndex < 0) return;
+      const removed = videoQueue.splice(activeQueueIndex, 1)[0];
+      if (removed) {
+        if (removed.originalUrl) URL.revokeObjectURL(removed.originalUrl);
+        if (removed.enhancedUrl) URL.revokeObjectURL(removed.enhancedUrl);
+      }
+      if (videoQueue.length === 0) {
+        activeQueueIndex = -1;
+      } else {
+        activeQueueIndex = Math.min(activeQueueIndex, videoQueue.length - 1);
+      }
+      compareViewMode = 'hd';
+      renderVideoPage();
+    });
+
+    window.addEventListener('DOMContentLoaded', fetchAccountState);
+  </script>
+</body>
+</html>

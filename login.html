@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040609" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon512.png" />
+  <link rel="apple-touch-icon" href="icon512.png" />
+  <title>Masuk Akun — Ultra-HD Studio by kenzz</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-obsidian: #040609;
+      --glass-panel: rgba(14, 18, 27, 0.9);
+      --cyan: #00f0ff;
+      --indigo: #6366f1;
+      --platinum: #f8fafc;
+      --muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-glow: rgba(0, 240, 255, 0.45);
+      --green-light: #34d399;
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 18% 8%, rgba(0, 240, 255, 0.1), transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(99, 102, 241, 0.12), transparent 45%);
+      color: var(--platinum); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 14px 40px;
+    }
+
+    .announcement-bar {
+      width: 100%; max-width: 460px; margin-bottom: 12px;
+      padding: 10px 14px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.13), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-size: 0.76rem; font-weight: 700; color: #e2e8f0;
+    }
+
+    .maintenance-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(4, 6, 9, 0.96); backdrop-filter: blur(18px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .maintenance-box {
+      width: 100%; max-width: 420px; background: var(--glass-panel);
+      border: 1.5px solid rgba(248, 113, 113, 0.45); border-radius: 22px;
+      padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 12px;
+    }
+    .maintenance-box h2 { font-size: 1.05rem; font-weight: 800; color: #fca5a5; }
+    .maintenance-box p { font-size: 0.82rem; color: #cbd5e1; line-height: 1.5; }
+
+    header {
+      width: 100%; max-width: 460px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 11px 15px; margin-bottom: 18px;
+      background: var(--glass-panel); border: 1.5px solid var(--border-subtle); border-radius: 18px;
+    }
+    .brand-title {
+      font-size: 0.98rem; font-weight: 900; letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #ffffff 10%, #00f0ff 65%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 0.68rem; font-weight: 700; color: var(--cyan); }
+    .owner-link {
+      font-size: 0.68rem; font-weight: 800; color: var(--muted);
+      text-decoration: none; border: 1px solid var(--border-subtle);
+      padding: 6px 10px; border-radius: 999px;
+    }
+
+    .container { width: 100%; max-width: 460px; }
+
+    .card {
+      background: var(--glass-panel); border: 1.5px solid var(--border-subtle);
+      border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .card h2 { font-size: 1.02rem; font-weight: 800; color: #ffffff; }
+    .card p.desc { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+    .social-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .social-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 12px; border-radius: 12px;
+      border: 1.5px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05); color: #ffffff;
+      font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .social-btn:active { transform: scale(0.98); }
+    .social-btn.google { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); }
+
+    .divider-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.7rem; font-weight: 700; color: var(--muted);
+    }
+    .divider-row::before, .divider-row::after {
+      content: ""; flex: 1; height: 1px; background: var(--border-subtle);
+    }
+
+    .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tab-btn {
+      padding: 10px; border-radius: 11px; border: 1.5px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04); color: var(--muted);
+      font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .tab-btn.active { border-color: var(--cyan); color: #ffffff; background: rgba(0, 240, 255, 0.12); }
+
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group label { font-size: 0.73rem; font-weight: 700; color: var(--muted); }
+    .input-group input {
+      background: rgba(6, 9, 15, 0.9); border: 1.5px solid var(--border-subtle);
+      color: #ffffff; padding: 12px 13px; border-radius: 12px; font-size: 0.86rem; outline: none;
+    }
+    .input-group input:focus { border-color: var(--cyan); }
+
+    .primary-btn {
+      width: 100%; background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 55%, #6366f1 100%);
+      color: #020617; border: none; padding: 13px 16px; border-radius: 12px;
+      font-size: 0.88rem; font-weight: 900; cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .auth-error { font-size: 0.76rem; font-weight: 700; color: #f87171; text-align: center; min-height: 18px; }
+
+    .privacy-note {
+      font-size: 0.68rem; color: var(--muted); text-align: center; line-height: 1.4;
+    }
+    .privacy-note a { color: var(--cyan); text-decoration: underline; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="maintenance-overlay hidden" id="maintenanceOverlay">
+    <div class="maintenance-box">
+      <h2>Studio Sedang Ditutup Sementara</h2>
+      <p id="maintenanceText">Website sedang dalam pemeliharaan oleh Owner.</p>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <div class="brand-title">ULTRA-HD STUDIO</div>
+      <div class="brand-sub">AI Photo & Video Restoration</div>
+    </div>
+    <a class="owner-link" href="owner.html">Owner</a>
+  </header>
+
+  <div class="announcement-bar hidden" id="announcementBar">
+    <span id="announcementText"></span>
+  </div>
+
+  <main class="container">
+    <section class="card" id="authGateCard">
+      <h2>Masuk ke Ultra-HD Studio</h2>
+      <p class="desc">Masuk instan menggunakan Google, Email, atau akun Studio untuk klaim Token Harian gratis.</p>
+
+      <div class="social-grid">
+        <button class="social-btn google" id="googleLoginBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.1 7.4 24 12 24z"/>
+          </svg>
+          <span>Google</span>
+        </button>
+
+        <button class="social-btn" id="githubLoginBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.3 2.8.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/>
+          </svg>
+          <span>GitHub</span>
+        </button>
+      </div>
+
+      <div class="divider-row">atau gunakan Email / Username</div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabLoginBtn" type="button">Masuk Akun</button>
+        <button class="tab-btn" id="tabRegisterBtn" type="button">Daftar Baru</button>
+      </div>
+
+      <div class="input-group">
+        <label>Email atau Username</label>
+        <input type="text" id="usernameInput" placeholder="nama@email.com atau kenzz01" autocomplete="username" />
+      </div>
+
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="passwordInput" placeholder="Minimal 6 karakter..." autocomplete="current-password" />
+      </div>
+
+      <div class="input-group hidden" id="pinGroup">
+        <label>PIN Akses Studio (Opsional jika pakai Email)</label>
+        <input type="password" id="pinInput" placeholder="Masukkan PIN akses..." />
+      </div>
+
+      <button class="primary-btn" id="authSubmitBtn" type="button">Masuk ke Studio</button>
+      <div class="auth-error" id="authErrorMsg"></div>
+
+      <p class="privacy-note">
+        Dengan masuk atau mendaftar, Anda menyetujui <a href="privacy.html">Kebijakan Privasi</a> Ultra-HD Studio.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const SUPABASE_URL = 'https://lzsxuqjpuxowtywrwimt.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6c3h1cWpwdXhvd3R5d3J3aW10Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI3MTUyNCwiZXhwIjoyMTExODQ3NTI0fQ.Ld1bKNYkUpBFRrEkUDDEgnN6bQPwLMBLDdOHXo30lHs';
+    const sbClient = (window.supabase && !SUPABASE_ANON_KEY.startsWith('ISI_'))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let authMode = 'login';
+
+    const maintenanceOverlay = document.getElementById('maintenanceOverlay');
+    const maintenanceText = document.getElementById('maintenanceText');
+    const announcementBar = document.getElementById('announcementBar');
+    const announcementText = document.getElementById('announcementText');
+
+    const googleLoginBtn = document.getElementById('googleLoginBtn');
+    const githubLoginBtn = document.getElementById('githubLoginBtn');
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+    const usernameInput = document.getElementById('usernameInput');
+    const passwordInput = document.getElementById('passwordInput');
+    const pinGroup = document.getElementById('pinGroup');
+    const pinInput = document.getElementById('pinInput');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authErrorMsg = document.getElementById('authErrorMsg');
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      tabLoginBtn.classList.toggle('active', mode === 'login');
+      tabRegisterBtn.classList.toggle('active', mode === 'register');
+      pinGroup.classList.toggle('hidden', mode === 'login');
+      authSubmitBtn.textContent = mode === 'login' ? 'Masuk ke Studio' : 'Daftar & Masuk';
+      authErrorMsg.textContent = '';
+    }
+
+    tabLoginBtn.addEventListener('click', () => setAuthMode('login'));
+    tabRegisterBtn.addEventListener('click', () => setAuthMode('register'));
+    setAuthMode('login');
+
+    async function syncAndRedirect(user) {
+      const email = user.email || '';
+      const rawName = (user.user_metadata?.full_name || email.split('@')[0] || 'user')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+        .slice(0, 16) || 'user';
+
+      const avatarUrl = user.user_metadata?.avatar_url || '';
+      if (avatarUrl) {
+        localStorage.setItem(`uhd_avatar_${rawName}`, avatarUrl);
+      }
+
+      localStorage.setItem('uhd_account_user', rawName);
+
+      fetch('/api/limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'oauth_sync',
+          username: rawName,
+          email: email
+        })
+      }).catch(() => {});
+
+      window.location.replace('index.html');
+    }
+
+    async function handleSocialLogin(provider) {
+      if (!sbClient) {
+        authErrorMsg.textContent = 'Isi SUPABASE_ANON_KEY terlebih dahulu di kode login.html.';
+        return;
+      }
+      authErrorMsg.textContent = '';
+      const { error } = await sbClient.auth.signInWithOAuth({
+        provider: provider,
+        options: {
+          redirectTo: window.location.origin + '/index.html'
+        }
+      });
+      if (error) authErrorMsg.textContent = error.message;
+    }
+
+    googleLoginBtn.addEventListener('click', () => handleSocialLogin('google'));
+    githubLoginBtn.addEventListener('click', () => handleSocialLogin('github'));
+
+    async function handleAuthSubmit() {
+      const identifier = usernameInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+      const pin = pinInput.value.trim();
+
+      if (!identifier || !password) {
+        authErrorMsg.textContent = 'Isi email/username dan password terlebih dahulu.';
+        return;
+      }
+
+      authErrorMsg.textContent = '';
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = 'Memproses...';
+
+      try {
+        if (identifier.includes('@')) {
+          if (!sbClient) throw new Error('Isi SUPABASE_ANON_KEY terlebih dahulu untuk login Email.');
+
+          if (authMode === 'register') {
+            const { data, error } = await sbClient.auth.signUp({
+              email: identifier,
+              password: password
+            });
+            if (error) throw error;
+            if (data.user) {
+              await syncAndRedirect(data.user);
+              return;
+            }
+          } else {
+            const { data, error } = await sbClient.auth.signInWithPassword({
+              email: identifier,
+              password: password
+            });
+            if (error) throw error;
+            if (data.user) {
+              await syncAndRedirect(data.user);
+              return;
+            }
+          }
+        }
+
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: authMode,
+            username: identifier,
+            password,
+            pin
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal autentikasi');
+
+        const activeUsername = data.username || identifier;
+        localStorage.setItem('uhd_account_user', activeUsername);
+        window.location.replace('index.html');
+      } catch (err) {
+        authErrorMsg.textContent = err.message;
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === 'login' ? 'Masuk ke Studio' : 'Daftar & Masuk';
+      }
+    }
+
+    authSubmitBtn.addEventListener('click', handleAuthSubmit);
+    passwordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleAuthSubmit();
+    });
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleAuthSubmit();
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (sbClient) {
+        sbClient.auth.onAuthStateChange(async (event, session) => {
+          if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+            await syncAndRedirect(session.user);
+          }
+        });
+
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (session && session.user) {
+          await syncAndRedirect(session.user);
+          return;
+        }
+      }
+
+      const savedUser = localStorage.getItem('uhd_account_user') || '';
+      if (savedUser) {
+        window.location.replace('index.html');
+        return;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040609" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Owner Master Panel — Ultra-HD Studio by kenzz</title>
+  <style>
+    :root {
+      --bg-obsidian: #040609;
+      --glass-panel: rgba(14, 18, 27, 0.9);
+      --cyan: #00f0ff;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --indigo: #6366f1;
+      --platinum: #f8fafc;
+      --muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(0, 240, 255, 0.45);
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(0, 240, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 85%, rgba(99, 102, 241, 0.1), transparent 45%);
+      color: var(--platinum); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 18px 14px 44px;
+    }
+
+    .container { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 14px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 12px 16px; background: var(--glass-panel);
+      border: 1.5px solid var(--border-subtle); border-radius: 16px;
+    }
+    .brand-title {
+      font-size: 0.96rem; font-weight: 800; letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #ffffff 10%, #00f0ff 65%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .owner-badge {
+      font-size: 0.68rem; font-weight: 800; color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.3);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .store-header-btn {
+      font-size: 0.68rem; font-weight: 800; color: #34d399;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.38);
+      padding: 4px 10px; border-radius: 999px; text-decoration: none;
+    }
+    .lock-out-btn {
+      font-size: 0.68rem; font-weight: 800; color: #fca5a5;
+      background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+
+    .login-card {
+      width: 100%; max-width: 420px; margin: 28px auto 0;
+      background: var(--glass-panel); border: 1.5px solid var(--border-subtle);
+      border-radius: 20px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .login-icon-wrap {
+      width: 48px; height: 48px; margin: 0 auto; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(99, 102, 241, 0.2));
+      border: 1px solid var(--border-glow); display: flex; align-items: center; justify-content: center;
+    }
+    .login-card h2 { font-size: 1.02rem; font-weight: 800; color: #ffffff; text-align: center; }
+    .login-card p { font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.45; }
+    .login-error { font-size: 0.75rem; font-weight: 700; color: #f87171; text-align: center; min-height: 18px; }
+
+    .card {
+      background: var(--glass-panel); border: 1.5px solid var(--border-subtle);
+      border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-header-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .card h2 { font-size: 0.95rem; font-weight: 800; color: #ffffff; }
+    .card p.desc { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+
+    /* Statistik Penggunaan Harian */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .stat-box {
+      background: rgba(6, 9, 15, 0.88); border: 1px solid var(--border-subtle);
+      border-radius: 13px; padding: 12px 10px; text-align: center;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-num { font-size: 1.25rem; font-weight: 900; color: var(--cyan); }
+    .stat-lbl { font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+
+    /* Live Ping Monitor Styles */
+    .live-indicator {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.68rem; font-weight: 800; color: #34d399;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .live-indicator.paused {
+      color: #fbbf24; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35);
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: livePulse 1.3s infinite ease-in-out;
+    }
+    .live-indicator.paused .pulse-dot { background: #f59e0b; box-shadow: none; animation: none; }
+    @keyframes livePulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.55; }
+      50% { transform: scale(1.3); opacity: 1; }
+    }
+
+    .ping-list { display: flex; flex-direction: column; gap: 9px; }
+    .ping-node {
+      background: rgba(6, 9, 15, 0.88); border: 1px solid var(--border-subtle);
+      border-radius: 13px; padding: 11px 13px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ping-node-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ping-node-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ping-node-name { font-size: 0.78rem; font-weight: 800; color: #f1f5f9; }
+    .ping-node-detail {
+      font-size: 0.67rem; color: var(--muted); font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ping-node-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ping-open-link {
+      font-size: 0.64rem; font-weight: 800; color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.32);
+      padding: 3px 8px; border-radius: 999px; text-decoration: none;
+    }
+    .ping-status-pill {
+      font-size: 0.64rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .ping-status-pill.online { color: #34d399; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .ping-status-pill.warn { color: #fbbf24; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .ping-status-pill.offline { color: #fda4af; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .ping-bars-track {
+      display: grid; grid-template-columns: repeat(28, 1fr); align-items: center;
+      gap: 3px; height: 18px; padding: 3px 6px; border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); overflow: hidden;
+    }
+    .ping-bar-line {
+      width: 100%; height: 4px; border-radius: 2px;
+      background: rgba(148, 163, 184, 0.2);
+      transition: height 0.15s ease, background-color 0.25s ease, opacity 0.15s ease;
+    }
+    .ping-bars-track.online .ping-bar-line { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.55); }
+    .ping-bars-track.warn .ping-bar-line { background: #fbbf24; box-shadow: 0 0 5px rgba(251, 191, 36, 0.4); }
+    .ping-bars-track.offline .ping-bar-line { background: #f43f5e; box-shadow: none; }
+
+    .ping-footer-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 0.68rem; color: var(--muted);
+    }
+
+    .count-pill {
+      font-size: 0.68rem; font-weight: 800; color: #020617;
+      background: var(--cyan); padding: 3px 9px; border-radius: 999px;
+    }
+
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group label { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .input-group input {
+      background: rgba(6, 9, 15, 0.9); border: 1.5px solid var(--border-subtle);
+      color: #ffffff; padding: 11px 13px; border-radius: 11px; font-size: 0.84rem; outline: none;
+    }
+    .input-group input:focus { border-color: var(--cyan); }
+
+    .voucher-form-row { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap: 7px; }
+    .voucher-chip-list { display: flex; flex-direction: column; gap: 6px; }
+    .voucher-chip-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(6, 9, 15, 0.85); border: 1px solid var(--border-subtle);
+      padding: 8px 11px; border-radius: 10px; font-size: 0.75rem;
+    }
+
+    .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .toggle-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(6, 9, 15, 0.85); border: 1px solid var(--border-subtle);
+      padding: 11px 12px; border-radius: 12px; font-size: 0.78rem; font-weight: 700;
+    }
+    .toggle-item.full { grid-column: 1 / -1; }
+    .toggle-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00f0ff; cursor: pointer; }
+
+    .btn-row { display: flex; gap: 9px; flex-wrap: wrap; }
+    .primary-btn {
+      flex: 1; background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 55%, #6366f1 100%);
+      color: #020617; border: none; padding: 13px 16px; border-radius: 12px;
+      font-size: 0.86rem; font-weight: 900; cursor: pointer;
+    }
+    .sec-btn {
+      flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-subtle);
+      color: var(--platinum); padding: 10px 12px; border-radius: 12px;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .store-cta-btn {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(0, 240, 255, 0.16));
+      border: 1.5px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      text-align: center;
+      display: block;
+    }
+    .store-cta-btn:hover {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.32), rgba(0, 240, 255, 0.25));
+    }
+    .danger-btn {
+      flex: 1; background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af; padding: 10px 12px; border-radius: 12px;
+      font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    }
+
+    .status-box {
+      font-size: 0.76rem; line-height: 1.5; padding: 10px 12px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1; word-break: break-word;
+    }
+
+    .accounts-list {
+      display: flex; flex-direction: column; gap: 9px;
+      max-height: 360px; overflow-y: auto;
+    }
+    .account-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 11px 13px; border-radius: 12px;
+      background: rgba(6, 9, 15, 0.85); border: 1px solid var(--border-subtle);
+    }
+    .account-item.blocked { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.07); }
+    .account-meta { display: flex; flex-direction: column; gap: 3px; }
+    .account-name { font-size: 0.85rem; font-weight: 800; color: #ffffff; }
+    .account-quota { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .account-quota span.ok { color: var(--cyan); }
+    .account-quota span.empty { color: #f87171; }
+    .account-date { font-size: 0.65rem; color: #64748b; }
+
+    .account-actions { display: flex; gap: 5px; }
+    .mini-btn {
+      padding: 6px 9px; border-radius: 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer;
+      border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(0, 240, 255, 0.1); color: var(--cyan);
+    }
+    .mini-btn.warn {
+      border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); color: #fbbf24;
+    }
+    .mini-btn.del {
+      border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.1); color: #fca5a5;
+    }
+
+    .logs-box {
+      max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      background: rgba(6, 9, 15, 0.9); border: 1px solid var(--border-subtle);
+      padding: 10px 12px; border-radius: 12px; font-size: 0.71rem; color: #cbd5e1;
+    }
+
+    .nav-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="brand-title">ULTRA-HD STUDIO</span>
+      <div class="header-right">
+        <a class="store-header-btn" href="https://kenzzstore.web.id" target="_blank" rel="noopener">Kenzzstore.web.id ↗</a>
+        <span class="owner-badge">OWNER MASTER</span>
+        <button class="lock-out-btn hidden" id="ownerLogoutBtn" type="button">Kunci Panel</button>
+      </div>
+    </header>
+
+    <section class="login-card" id="ownerLoginGate">
+      <div class="login-icon-wrap">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2>Login Panel Owner</h2>
+      <p>Masukkan password khusus Owner untuk mengatur dan memantau seluruh halaman web.</p>
+
+      <div class="input-group">
+        <label>Password Owner</label>
+        <input type="password" id="ownerPasswordInput" placeholder="Masukkan password owner..." autocomplete="current-password" />
+      </div>
+
+      <button class="primary-btn" id="ownerLoginBtn" type="button">Masuk ke Panel Owner</button>
+      <div class="login-error" id="ownerLoginError"></div>
+    </section>
+
+    <div id="ownerDashboardContent" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+
+      <!-- STATISTIK PENGGUNAAN HARIAN -->
+      <section class="card">
+        <div class="card-header-row">
+          <h2>Statistik Hari Ini (WIB)</h2>
+          <span class="count-pill" id="statsDateBadge">Hari Ini</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num" id="statPhotoCount">0</span>
+            <span class="stat-lbl">HD Foto Diproses</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="statVideoCount">0</span>
+            <span class="stat-lbl">HD Video Diproses</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="statUserCount">0</span>
+            <span class="stat-lbl">Total Akun</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE PING MONITOR (GARIS CAHAYA SEARAH KIRI KE KANAN SESUAI KECEPATAN) -->
+      <section class="card">
+        <div class="card-header-row">
+          <h2>Live Ping & Status Sistem</h2>
+          <span class="live-indicator" id="livePingBadge">
+            <span class="pulse-dot"></span>
+            <span id="livePingBadgeText">AUTO PING AKTIF</span>
+          </span>
+        </div>
+
+        <div class="ping-list">
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">Upstash Redis DB</span>
+                <span class="ping-node-detail" id="pingRedisDetail">Mengukur latensi database...</span>
+              </div>
+              <span class="ping-status-pill online" id="pingRedisBadge">CEK...</span>
+            </div>
+            <div class="ping-bars-track online" id="barsRedis"></div>
+          </div>
+
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">API Key & Model AI</span>
+                <span class="ping-node-detail" id="pingApiDetail">Memeriksa koneksi AI...</span>
+              </div>
+              <span class="ping-status-pill online" id="pingApiBadge">CEK...</span>
+            </div>
+            <div class="ping-bars-track online" id="barsApi"></div>
+          </div>
+
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">Website Store (kenzzstore.web.id)</span>
+                <span class="ping-node-detail" id="pingStoreDetail">Mengukur latensi domain...</span>
+              </div>
+              <div class="ping-node-right">
+                <a class="ping-open-link" href="https://kenzzstore.web.id" target="_blank" rel="noopener">Buka ↗</a>
+                <span class="ping-status-pill online" id="pingStoreBadge">CEK...</span>
+              </div>
+            </div>
+            <div class="ping-bars-track online" id="barsStore"></div>
+          </div>
+
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">Halaman Potret (potret.html)</span>
+                <span class="ping-node-detail" id="pingPotretDetail">Memeriksa halaman...</span>
+              </div>
+              <span class="ping-status-pill online" id="pingPotretBadge">CEK...</span>
+            </div>
+            <div class="ping-bars-track online" id="barsPotret"></div>
+          </div>
+
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">Halaman HD Foto (hd.html)</span>
+                <span class="ping-node-detail" id="pingPhotoDetail">Memeriksa halaman...</span>
+              </div>
+              <span class="ping-status-pill online" id="pingPhotoBadge">CEK...</span>
+            </div>
+            <div class="ping-bars-track online" id="barsPhoto"></div>
+          </div>
+
+          <div class="ping-node">
+            <div class="ping-node-top">
+              <div class="ping-node-info">
+                <span class="ping-node-name">Halaman HD Video (video.html)</span>
+                <span class="ping-node-detail" id="pingVideoDetail">Memeriksa halaman...</span>
+              </div>
+              <span class="ping-status-pill online" id="pingVideoBadge">CEK...</span>
+            </div>
+            <div class="ping-bars-track online" id="barsVideo"></div>
+          </div>
+        </div>
+
+        <div class="ping-footer-bar">
+          <span id="lastPingTimestamp">Pembaruan otomatis setiap 5 detik</span>
+          <div style="display: flex; gap: 6px;">
+            <button class="mini-btn" id="pingNowBtn" type="button">Ping Sekarang</button>
+            <button class="mini-btn" id="toggleAutoPingBtn" type="button">Jeda</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KONTROL HALAMAN & WATERMARK -->
+      <section class="card">
+        <h2>Kontrol Status & Halaman Web</h2>
+        <p class="desc">Atur buka/tutup website, status masing-masing fitur, serta teks watermark default.</p>
+
+        <div class="toggle-grid">
+          <label class="toggle-item full">
+            <span>Status Website Aktif (Buka untuk Pengguna)</span>
+            <input type="checkbox" id="siteOpenToggle" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Halaman Potret</span>
+            <input type="checkbox" id="enablePotretToggle" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Halaman HD Foto</span>
+            <input type="checkbox" id="enableHdPhotoToggle" checked />
+          </label>
+          <label class="toggle-item full">
+            <span>Halaman HD Video</span>
+            <input type="checkbox" id="enableHdVideoToggle" checked />
+          </label>
+        </div>
+
+        <div class="input-group">
+          <label>Teks Watermark Default Studio</label>
+          <input type="text" id="defaultWatermarkInput" placeholder="Ultra-HD by kenzz" />
+        </div>
+
+        <div class="input-group">
+          <label>Pesan saat Website Ditutup (Mode Maintenance)</label>
+          <input type="text" id="maintenanceMsgInput" placeholder="Website sedang pemeliharaan..." />
+        </div>
+
+        <div class="input-group">
+          <label>Banner Pengumuman Global (Tampil di Semua Halaman)</label>
+          <input type="text" id="announcementInput" placeholder="Kosongkan jika tidak ada pengumuman..." />
+        </div>
+      </section>
+
+      <!-- PENGATURAN KUOTA, PIN & AI -->
+      <section class="card">
+        <h2>Pengaturan Kuota, PIN & AI Global</h2>
+        <div class="input-group">
+          <label>Limit Harian per Akun (HD Foto & HD Video — Reset 00:00 WIB)</label>
+          <input type="number" id="dailyLimitInput" min="1" max="50" value="5" />
+        </div>
+
+        <div class="input-group">
+          <label>PIN Halaman Utama (index.html)</label>
+          <input type="text" id="mainPinField" placeholder="Default: kenzz2026" />
+        </div>
+
+        <div class="input-group">
+          <label>API Key Hemat Token</label>
+          <input type="text" id="apiKeyInput" />
+        </div>
+
+        <div class="input-group">
+          <label>Model AI (Blenger Token)</label>
+          <input type="text" id="modelInput" list="blengerModels" />
+          <datalist id="blengerModels">
+            <option value="blenger/deepseek-v4.1-flash"></option>
+            <option value="blenger/deepseek-v4-flash"></option>
+            <option value="blenger/deepseek-v4-pro"></option>
+            <option value="blenger/qwen-3.6-flash"></option>
+            <option value="blenger/glm-5.1-flash"></option>
+          </datalist>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary-btn" id="saveConfigBtn" type="button">Terapkan ke Semua Halaman</button>
+          <button class="sec-btn" id="testApiBtn" type="button">Tes Koneksi API</button>
+        </div>
+
+        <div class="status-box" id="ownerStatus">Menghubungkan ke database Redis...</div>
+      </section>
+
+      <!-- PEMBUAT KODE VOUCHER KUOTA -->
+      <section class="card">
+        <h2>Kode Voucher Kuota Ekstra</h2>
+        <p class="desc">Buat kode promo yang dapat ditukar pengguna di halaman utama untuk menambah kuota harian.</p>
+
+        <div class="voucher-form-row">
+          <div class="input-group">
+            <label>Kode Promo</label>
+            <input type="text" id="newVoucherCode" placeholder="KENZZVIP" />
+          </div>
+          <div class="input-group">
+            <label>+Kuota</label>
+            <input type="number" id="newVoucherBonus" min="1" max="50" value="5" />
+          </div>
+          <div class="input-group">
+            <label>Maks Klaim</label>
+            <input type="number" id="newVoucherMaxUses" min="1" max="500" value="20" />
+          </div>
+        </div>
+
+        <button class="sec-btn" id="createVoucherBtn" type="button">Buat Kode Voucher</button>
+        <div class="voucher-chip-list" id="voucherListContainer"></div>
+      </section>
+
+      <!-- DAFTAR AKUN TERDAFTAR -->
+      <section class="card">
+        <div class="card-header-row">
+          <h2>Daftar Akun Terdaftar</h2>
+          <span class="count-pill" id="totalAccountsBadge">0 Akun</span>
+        </div>
+
+        <div class="btn-row">
+          <button class="sec-btn" id="refreshAccountsBtn" type="button">Refresh Akun</button>
+          <button class="danger-btn" id="resetAllAccountsBtn" type="button">Reset Semua Kuota</button>
+        </div>
+
+        <div class="accounts-list" id="accountsListContainer">
+          <div class="status-box">Memuat daftar akun dari Redis...</div>
+        </div>
+      </section>
+
+      <!-- LOG AKTIVITAS TERBARU & TOMBOL NAVIGASI -->
+      <section class="card">
+        <h2>Log Aktivitas Terbaru</h2>
+        <div class="logs-box" id="activityLogsBox">Memuat log aktivitas...</div>
+
+        <a class="store-cta-btn" href="https://kenzzstore.web.id" target="_blank" rel="noopener">
+          Buka Website Kenzzstore.web.id ↗
+        </a>
+
+        <div class="nav-links">
+          <a class="sec-btn" href="potret.html">Buka Potret</a>
+          <a class="sec-btn" href="hd.html">Buka HD Foto</a>
+          <a class="sec-btn" href="video.html">Buka HD Video</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const OWNER_PASS = 'kenzzeln75';
+    const OWNER_SESSION_KEY = 'uhd_owner_unlocked_v1';
+    const STORE_URL = 'https://kenzzstore.web.id';
+    const BAR_COUNT = 28;
+    let currentDailyLimit = 5;
+
+    const ownerLoginGate = document.getElementById('ownerLoginGate');
+    const ownerDashboardContent = document.getElementById('ownerDashboardContent');
+    const ownerPasswordInput = document.getElementById('ownerPasswordInput');
+    const ownerLoginBtn = document.getElementById('ownerLoginBtn');
+    const ownerLoginError = document.getElementById('ownerLoginError');
+    const ownerLogoutBtn = document.getElementById('ownerLogoutBtn');
+
+    const statsDateBadge = document.getElementById('statsDateBadge');
+    const statPhotoCount = document.getElementById('statPhotoCount');
+    const statVideoCount = document.getElementById('statVideoCount');
+    const statUserCount = document.getElementById('statUserCount');
+
+    const livePingBadge = document.getElementById('livePingBadge');
+    const livePingBadgeText = document.getElementById('livePingBadgeText');
+    const pingRedisBadge = document.getElementById('pingRedisBadge');
+    const pingRedisDetail = document.getElementById('pingRedisDetail');
+    const barsRedis = document.getElementById('barsRedis');
+    const pingApiBadge = document.getElementById('pingApiBadge');
+    const pingApiDetail = document.getElementById('pingApiDetail');
+    const barsApi = document.getElementById('barsApi');
+    const pingStoreBadge = document.getElementById('pingStoreBadge');
+    const pingStoreDetail = document.getElementById('pingStoreDetail');
+    const barsStore = document.getElementById('barsStore');
+    const pingPotretBadge = document.getElementById('pingPotretBadge');
+    const pingPotretDetail = document.getElementById('pingPotretDetail');
+    const barsPotret = document.getElementById('barsPotret');
+    const pingPhotoBadge = document.getElementById('pingPhotoBadge');
+    const pingPhotoDetail = document.getElementById('pingPhotoDetail');
+    const barsPhoto = document.getElementById('barsPhoto');
+    const pingVideoBadge = document.getElementById('pingVideoBadge');
+    const pingVideoDetail = document.getElementById('pingVideoDetail');
+    const barsVideo = document.getElementById('barsVideo');
+
+    const lastPingTimestamp = document.getElementById('lastPingTimestamp');
+    const pingNowBtn = document.getElementById('pingNowBtn');
+    const toggleAutoPingBtn = document.getElementById('toggleAutoPingBtn');
+
+    const siteOpenToggle = document.getElementById('siteOpenToggle');
+    const enablePotretToggle = document.getElementById('enablePotretToggle');
+    const enableHdPhotoToggle = document.getElementById('enableHdPhotoToggle');
+    const enableHdVideoToggle = document.getElementById('enableHdVideoToggle');
+    const defaultWatermarkInput = document.getElementById('defaultWatermarkInput');
+    const maintenanceMsgInput = document.getElementById('maintenanceMsgInput');
+    const announcementInput = document.getElementById('announcementInput');
+    const dailyLimitInput = document.getElementById('dailyLimitInput');
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modelInput = document.getElementById('modelInput');
+    const mainPinField = document.getElementById('mainPinField');
+    const saveConfigBtn = document.getElementById('saveConfigBtn');
+    const testApiBtn = document.getElementById('testApiBtn');
+    const ownerStatus = document.getElementById('ownerStatus');
+
+    const newVoucherCode = document.getElementById('newVoucherCode');
+    const newVoucherBonus = document.getElementById('newVoucherBonus');
+    const newVoucherMaxUses = document.getElementById('newVoucherMaxUses');
+    const createVoucherBtn = document.getElementById('createVoucherBtn');
+    const voucherListContainer = document.getElementById('voucherListContainer');
+
+    const totalAccountsBadge = document.getElementById('totalAccountsBadge');
+    const refreshAccountsBtn = document.getElementById('refreshAccountsBtn');
+    const resetAllAccountsBtn = document.getElementById('resetAllAccountsBtn');
+    const accountsListContainer = document.getElementById('accountsListContainer');
+    const activityLogsBox = document.getElementById('activityLogsBox');
+
+    let autoPingEnabled = true;
+    let autoPingTimer = null;
+    let barsMoveTimer = null;
+    let pingCycleCount = 0;
+    let isPingRunning = false;
+
+    const pingBarTracks = [
+      { el: barsRedis, state: 'online', pos: 0, speed: 1.0 },
+      { el: barsApi, state: 'online', pos: 5, speed: 1.0 },
+      { el: barsStore, state: 'online', pos: 10, speed: 1.0 },
+      { el: barsPotret, state: 'online', pos: 15, speed: 1.0 },
+      { el: barsPhoto, state: 'online', pos: 20, speed: 1.0 },
+      { el: barsVideo, state: 'online', pos: 24, speed: 1.0 }
+    ];
+
+    function initPingBarTracks() {
+      pingBarTracks.forEach(track => {
+        track.el.innerHTML = '';
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const line = document.createElement('span');
+          line.className = 'ping-bar-line';
+          track.el.appendChild(line);
+        }
+      });
+    }
+
+    function startMovingBarsAnimation() {
+      if (barsMoveTimer) clearInterval(barsMoveTimer);
+      initPingBarTracks();
+
+      barsMoveTimer = setInterval(() => {
+        pingBarTracks.forEach(track => {
+          const lines = track.el.children;
+          if (!lines || lines.length === 0) return;
+
+          if (autoPingEnabled && track.state !== 'offline' && track.speed > 0) {
+            track.pos = (track.pos + track.speed) % BAR_COUNT;
+          }
+
+          const headIdx = Math.floor(track.pos);
+
+          for (let i = 0; i < BAR_COUNT; i++) {
+            const tailDist = (headIdx - i + BAR_COUNT) % BAR_COUNT;
+            let h = 4;
+            let op = 0.22;
+
+            if (track.state === 'offline') {
+              h = tailDist <= 2 ? 7 : 4;
+              op = tailDist <= 2 ? 0.85 : 0.22;
+            } else if (tailDist === 0) {
+              h = 13; op = 1;
+            } else if (tailDist === 1) {
+              h = 11; op = 0.88;
+            } else if (tailDist === 2) {
+              h = 9; op = 0.72;
+            } else if (tailDist === 3) {
+              h = 7; op = 0.52;
+            } else if (tailDist === 4) {
+              h = 5; op = 0.35;
+            }
+
+            lines[i].style.height = `${h}px`;
+            lines[i].style.opacity = String(op);
+          }
+        });
+      }, 50);
+    }
+
+    function setNodeState(badgeEl, trackObj, state, text, customSpeed) {
+      badgeEl.className = `ping-status-pill ${state}`;
+      badgeEl.textContent = text;
+      trackObj.state = state;
+      trackObj.el.className = `ping-bars-track ${state}`;
+
+      if (state === 'offline') {
+        trackObj.speed = 0;
+      } else if (state === 'warn') {
+        trackObj.speed = 0.22;
+      } else {
+        trackObj.speed = typeof customSpeed === 'number' ? customSpeed : 1.1;
+      }
+    }
+
+    async function measurePagePing(url, isEnabledByOwner) {
+      if (!isEnabledByOwner) {
+        return { ok: false, state: 'warn', speed: 0.2, badge: 'NONAKTIF', detail: 'Dimatikan oleh Owner' };
+      }
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`${url}?_ping=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        if (res.ok) {
+          const isSlow = ms > 500;
+          const fastSpeed = ms <= 150 ? 1.35 : (ms <= 350 ? 1.0 : 0.75);
+          return {
+            ok: true,
+            state: isSlow ? 'warn' : 'online',
+            speed: isSlow ? 0.25 : fastSpeed,
+            badge: `ONLINE • ${ms} ms`,
+            detail: `HTTP ${res.status} • Aktif & Siap`
+          };
+        }
+        return { ok: false, state: 'offline', speed: 0, badge: `HTTP ${res.status}`, detail: 'Halaman bermasalah' };
+      } catch (err) {
+        return { ok: false, state: 'offline', speed: 0, badge: 'OFFLINE', detail: 'Gagal menjangkau halaman' };
+      }
+    }
+
+    async function measureExternalDomainPing(domainUrl) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const t0 = performance.now();
+      try {
+        await fetch(`${domainUrl}?_ping=${Date.now()}`, {
+          method: 'GET',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        const isSlow = ms > 750;
+        const fastSpeed = ms <= 250 ? 1.35 : (ms <= 500 ? 1.0 : 0.75);
+        return {
+          state: isSlow ? 'warn' : 'online',
+          speed: isSlow ? 0.25 : fastSpeed,
+          badge: `ONLINE • ${ms} ms`,
+          detail: `Terjangkau • ${domainUrl.replace('https://', '')}`
+        };
+      } catch (err) {
+        clearTimeout(timer);
+        return {
+          state: 'offline',
+          speed: 0,
+          badge: 'OFFLINE',
+          detail: 'Domain tidak merespons / timeout'
+        };
+      }
+    }
+
+    async function runFullSystemPing(forceApiCheck = false) {
+      if (isPingRunning) return;
+      isPingRunning = true;
+
+      let cfgData = null;
+
+      const tRedis0 = performance.now();
+      try {
+        const cfgRes = await fetch(`/api/config?_ping=${Date.now()}`, { cache: 'no-store' });
+        const redisMs = Math.max(1, Math.round(performance.now() - tRedis0));
+        if (!cfgRes.ok) throw new Error(`HTTP ${cfgRes.status}`);
+        cfgData = await cfgRes.json();
+
+        const isRedisSlow = redisMs > 500;
+        const redisSpeed = isRedisSlow ? 0.25 : (redisMs <= 200 ? 1.3 : 0.95);
+        setNodeState(
+          pingRedisBadge,
+          pingBarTracks[0],
+          isRedisSlow ? 'warn' : 'online',
+          `ONLINE • ${redisMs} ms`,
+          redisSpeed
+        );
+        pingRedisDetail.textContent = `Tersambung • Web: ${cfgData.siteOpen !== false ? 'BUKA' : 'TUTUP'}`;
+      } catch (err) {
+        setNodeState(pingRedisBadge, pingBarTracks[0], 'offline', 'ERROR', 0);
+        pingRedisDetail.textContent = err.message || 'Gagal koneksi Redis';
+      }
+
+      const siteOpen = cfgData ? cfgData.siteOpen !== false : siteOpenToggle.checked;
+      const potretOn = siteOpen && (cfgData ? cfgData.enablePotret !== false : enablePotretToggle.checked);
+      const photoOn = siteOpen && (cfgData ? cfgData.enableHdPhoto !== false : enableHdPhotoToggle.checked);
+      const videoOn = siteOpen && (cfgData ? cfgData.enableHdVideo !== false : enableHdVideoToggle.checked);
+
+      const [storeRes, potretRes, photoRes, videoRes] = await Promise.all([
+        measureExternalDomainPing(STORE_URL),
+        measurePagePing('potret.html', potretOn),
+        measurePagePing('hd.html', photoOn),
+        measurePagePing('video.html', videoOn)
+      ]);
+
+      setNodeState(pingStoreBadge, pingBarTracks[2], storeRes.state, storeRes.badge, storeRes.speed);
+      pingStoreDetail.textContent = storeRes.detail;
+
+      setNodeState(pingPotretBadge, pingBarTracks[3], potretRes.state, potretRes.badge, potretRes.speed);
+      pingPotretDetail.textContent = !siteOpen ? 'Tutup (Mode Maintenance)' : potretRes.detail;
+
+      setNodeState(pingPhotoBadge, pingBarTracks[4], photoRes.state, photoRes.badge, photoRes.speed);
+      pingPhotoDetail.textContent = !siteOpen ? 'Tutup (Mode Maintenance)' : photoRes.detail;
+
+      setNodeState(pingVideoBadge, pingBarTracks[5], videoRes.state, videoRes.badge, videoRes.speed);
+      pingVideoDetail.textContent = !siteOpen ? 'Tutup (Mode Maintenance)' : videoRes.detail;
+
+      const shouldCheckApi = forceApiCheck || (pingCycleCount % 3 === 0);
+      pingCycleCount++;
+
+      if (shouldCheckApi) {
+        const activeKey = normalizeApiKey((cfgData && cfgData.apiKey) || apiKeyInput.value);
+        const activeModel = ((cfgData && cfgData.model) || modelInput.value || 'blenger/deepseek-v4.1-flash').trim();
+
+        if (!activeKey) {
+          setNodeState(pingApiBadge, pingBarTracks[1], 'offline', 'KOSONG', 0);
+          pingApiDetail.textContent = 'API Key belum diisi';
+        } else {
+          const tApi0 = performance.now();
+          try {
+            const aiRes = await fetch('/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                apiKey: activeKey,
+                payload: {
+                  model: activeModel,
+                  messages: [{ role: 'user', content: 'ping' }],
+                  max_tokens: 5
+                }
+              })
+            });
+            const apiMs = Math.max(1, Math.round(performance.now() - tApi0));
+            if (!aiRes.ok) throw new Error(`HTTP ${aiRes.status}`);
+
+            const isApiSlow = apiMs > 1200;
+            const apiSpeed = isApiSlow ? 0.25 : (apiMs <= 400 ? 1.3 : 0.95);
+            setNodeState(
+              pingApiBadge,
+              pingBarTracks[1],
+              isApiSlow ? 'warn' : 'online',
+              `AKTIF • ${apiMs} ms`,
+              apiSpeed
+            );
+            pingApiDetail.textContent = `Key Valid • ${activeModel}`;
+          } catch (err) {
+            setNodeState(pingApiBadge, pingBarTracks[1], 'offline', 'GAGAL', 0);
+            pingApiDetail.textContent = `API Key Error (${err.message})`;
+          }
+        }
+      }
+
+      const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      lastPingTimestamp.textContent = autoPingEnabled
+        ? `Ping terakhir: ${nowStr} • Auto-refresh tiap 5 dtk`
+        : `Ping terakhir: ${nowStr} • Auto-ping dijeda`;
+
+      isPingRunning = false;
+    }
+
+    function startAutoPingLoop() {
+      if (autoPingTimer) clearInterval(autoPingTimer);
+      autoPingEnabled = true;
+      livePingBadge.classList.remove('paused');
+      livePingBadgeText.textContent = 'AUTO PING AKTIF';
+      toggleAutoPingBtn.textContent = 'Jeda';
+
+      runFullSystemPing(true);
+      autoPingTimer = setInterval(() => {
+        if (autoPingEnabled) runFullSystemPing(false);
+      }, 5000);
+    }
+
+    function stopAutoPingLoop() {
+      autoPingEnabled = false;
+      if (autoPingTimer) clearInterval(autoPingTimer);
+      livePingBadge.classList.add('paused');
+      livePingBadgeText.textContent = 'AUTO PING DIJEDA';
+      toggleAutoPingBtn.textContent = 'Lanjut';
+    }
+
+    toggleAutoPingBtn.addEventListener('click', () => {
+      if (autoPingEnabled) stopAutoPingLoop();
+      else startAutoPingLoop();
+    });
+
+    pingNowBtn.addEventListener('click', () => {
+      runFullSystemPing(true);
+      loadStatsAndLogs();
+    });
+
+    function unlockOwnerPanel() {
+      sessionStorage.setItem(OWNER_SESSION_KEY, 'true');
+      ownerLoginGate.classList.add('hidden');
+      ownerDashboardContent.classList.remove('hidden');
+      ownerLogoutBtn.classList.remove('hidden');
+      startMovingBarsAnimation();
+      loadConfigFromServer().then(() => {
+        loadAccountsList();
+        loadStatsAndLogs();
+        startAutoPingLoop();
+      });
+    }
+
+    function attemptOwnerLogin() {
+      const entered = ownerPasswordInput.value.trim();
+      if (entered === OWNER_PASS) {
+        ownerLoginError.textContent = '';
+        ownerPasswordInput.value = '';
+        unlockOwnerPanel();
+      } else {
+        ownerLoginError.textContent = 'Password Owner salah! Akses ditolak.';
+      }
+    }
+
+    ownerLoginBtn.addEventListener('click', attemptOwnerLogin);
+    ownerPasswordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') attemptOwnerLogin();
+    });
+
+    ownerLogoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(OWNER_SESSION_KEY);
+      stopAutoPingLoop();
+      if (barsMoveTimer) clearInterval(barsMoveTimer);
+      ownerDashboardContent.classList.add('hidden');
+      ownerLogoutBtn.classList.add('hidden');
+      ownerLoginGate.classList.remove('hidden');
+    });
+
+    function normalizeApiKey(raw) {
+      let k = (raw || '').trim();
+      if (k.startsWith('Ht-')) k = 'ht-' + k.slice(3);
+      return k;
+    }
+
+    function formatJoinDate(isoStr) {
+      if (!isoStr) return 'Terdaftar';
+      try {
+        const d = new Date(isoStr);
+        return 'Daftar: ' + d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return 'Terdaftar';
+      }
+    }
+
+    async function loadStatsAndLogs() {
+      try {
+        const res = await fetch('/api/limit?action=stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        statsDateBadge.textContent = data.todayWIB || 'Hari Ini';
+        statPhotoCount.textContent = data.photoCount || 0;
+        statVideoCount.textContent = data.videoCount || 0;
+
+        const logs = data.logs || [];
+        activityLogsBox.innerHTML = logs.length > 0
+          ? logs.map(l => `<div>• ${l}</div>`).join('')
+          : '<div>Belum ada aktivitas tercatat.</div>';
+
+        const vouchers = data.vouchers || [];
+        voucherListContainer.innerHTML = vouchers.map(v => `
+          <div class="voucher-chip-item">
+            <span><strong>${v.code}</strong> (+${v.bonus} kuota • Terpakai ${(v.usedBy || []).length}/${v.maxUses})</span>
+            <button class="mini-btn del" type="button" onclick="deleteVoucher('${v.code}')">Hapus</button>
+          </div>
+        `).join('');
+      } catch (e) {}
+    }
+
+    createVoucherBtn.addEventListener('click', async () => {
+      const code = newVoucherCode.value.trim();
+      const bonusAmount = Number(newVoucherBonus.value) || 5;
+      const maxUses = Number(newVoucherMaxUses.value) || 20;
+      if (!code) return;
+
+      createVoucherBtn.disabled = true;
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'create_voucher', code, bonusAmount, maxUses })
+        });
+        if (!res.ok) throw new Error('Gagal membuat voucher');
+        newVoucherCode.value = '';
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = `Kode voucher ${code.toUpperCase()} berhasil dibuat (+${bonusAmount} kuota).`;
+        await loadStatsAndLogs();
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = err.message;
+      } finally {
+        createVoucherBtn.disabled = false;
+      }
+    });
+
+    window.deleteVoucher = async function(code) {
+      await fetch('/api/limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete_voucher', code })
+      });
+      await loadStatsAndLogs();
+    };
+
+    async function loadAccountsList() {
+      try {
+        const res = await fetch('/api/limit?action=list');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat daftar akun');
+
+        const limitMax = data.dailyLimit || currentDailyLimit || 5;
+        const list = data.accounts || [];
+        totalAccountsBadge.textContent = `${list.length} Akun`;
+        statUserCount.textContent = list.length;
+
+        if (list.length === 0) {
+          accountsListContainer.innerHTML = '<div class="status-box">Belum ada akun yang mendaftar.</div>';
+          return;
+        }
+
+        accountsListContainer.innerHTML = list.map(acc => `
+          <div class="account-item ${acc.blocked ? 'blocked' : ''}">
+            <div class="account-meta">
+              <span class="account-name">@${acc.username} ${acc.blocked ? '<span style="color:#fda4af;font-size:0.68rem;">[DIBLOKIR]</span>' : ''}</span>
+              <span class="account-quota">
+                Foto: <span class="${acc.remPhoto > 0 ? 'ok' : 'empty'}">${acc.remPhoto}/${limitMax}</span> •
+                Video: <span class="${acc.remVideo > 0 ? 'ok' : 'empty'}">${acc.remVideo}/${limitMax}</span>
+              </span>
+              <span class="account-date">${formatJoinDate(acc.createdAt)} • Reset 00:00</span>
+            </div>
+            <div class="account-actions">
+              <button class="mini-btn" type="button" onclick="resetSingleAccount('${acc.username}')">Reset</button>
+              <button class="mini-btn warn" type="button" onclick="toggleBlockAccount('${acc.username}')">${acc.blocked ? 'Buka' : 'Blokir'}</button>
+              <button class="mini-btn del" type="button" onclick="deleteSingleAccount('${acc.username}')">Hapus</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        accountsListContainer.innerHTML = `<div class="status-box" style="color:#f87171;">${err.message}</div>`;
+      }
+    }
+
+    window.resetSingleAccount = async function(username) {
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'reset', username })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error('Gagal mereset akun');
+        const lim = data.dailyLimit || currentDailyLimit || 5;
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = `Kuota akun @${username} berhasil direset ke ${lim}/${lim} Foto & ${lim}/${lim} Video.`;
+        await loadAccountsList();
+        await loadStatsAndLogs();
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = err.message;
+      }
+    };
+
+    window.toggleBlockAccount = async function(username) {
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'toggle_block', username })
+        });
+        if (!res.ok) throw new Error('Gagal mengubah status blokir');
+        await loadAccountsList();
+        await loadStatsAndLogs();
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = err.message;
+      }
+    };
+
+    window.deleteSingleAccount = async function(username) {
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', username })
+        });
+        if (!res.ok) throw new Error('Gagal menghapus akun');
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = `Akun @${username} telah dihapus dari database.`;
+        await loadAccountsList();
+        await loadStatsAndLogs();
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = err.message;
+      }
+    };
+
+    resetAllAccountsBtn.addEventListener('click', async () => {
+      resetAllAccountsBtn.disabled = true;
+      try {
+        const res = await fetch('/api/limit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'reset_all' })
+        });
+        if (!res.ok) throw new Error('Gagal mereset semua akun');
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = 'Seluruh kuota akun telah berhasil direset!';
+        await loadAccountsList();
+        await loadStatsAndLogs();
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = err.message;
+      } finally {
+        resetAllAccountsBtn.disabled = false;
+      }
+    });
+
+    refreshAccountsBtn.addEventListener('click', () => {
+      loadAccountsList();
+      loadStatsAndLogs();
+    });
+
+    async function loadConfigFromServer() {
+      try {
+        const cfgRes = await fetch('/api/config');
+        if (!cfgRes.ok) throw new Error('Gagal memuat /api/config');
+        const cfg = await cfgRes.json();
+
+        currentDailyLimit = Number(cfg.dailyLimit) || 5;
+        siteOpenToggle.checked = cfg.siteOpen !== false;
+        enablePotretToggle.checked = cfg.enablePotret !== false;
+        enableHdPhotoToggle.checked = cfg.enableHdPhoto !== false;
+        enableHdVideoToggle.checked = cfg.enableHdVideo !== false;
+        defaultWatermarkInput.value = cfg.defaultWatermark || 'Ultra-HD by kenzz';
+        maintenanceMsgInput.value = cfg.maintenanceMsg || '';
+        announcementInput.value = cfg.announcement || '';
+        dailyLimitInput.value = currentDailyLimit;
+
+        apiKeyInput.value = cfg.apiKey || '';
+        modelInput.value = cfg.model || 'blenger/deepseek-v4.1-flash';
+        mainPinField.value = cfg.mainPin || 'kenzz2026';
+
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = 'Terhubung ke Upstash Redis. Seluruh halaman siap dikendalikan.';
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = `Koneksi Redis belum aktif: ${err.message}`;
+      }
+    }
+
+    saveConfigBtn.addEventListener('click', async () => {
+      const cleanKey = normalizeApiKey(apiKeyInput.value);
+      const cleanModel = modelInput.value.trim() || 'blenger/deepseek-v4.1-flash';
+      const cleanPin = mainPinField.value.trim() || 'kenzz2026';
+      const cleanLimit = Math.max(1, Math.min(50, Number(dailyLimitInput.value) || 5));
+
+      ownerStatus.style.color = '#38bdf8';
+      ownerStatus.textContent = 'Menerapkan pengaturan ke semua halaman web...';
+
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            apiKey: cleanKey,
+            model: cleanModel,
+            mainPin: cleanPin,
+            dailyLimit: cleanLimit,
+            siteOpen: siteOpenToggle.checked,
+            defaultWatermark: defaultWatermarkInput.value.trim() || 'Ultra-HD by kenzz',
+            maintenanceMsg: maintenanceMsgInput.value.trim(),
+            announcement: announcementInput.value.trim(),
+            enablePotret: enablePotretToggle.checked,
+            enableHdPhoto: enableHdPhotoToggle.checked,
+            enableHdVideo: enableHdVideoToggle.checked
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        currentDailyLimit = cleanLimit;
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = `Pengaturan berhasil diterapkan ke semua halaman! (Status web: ${siteOpenToggle.checked ? 'BUKA' : 'TUTUP'}, Limit: ${cleanLimit}/hari).`;
+        await loadAccountsList();
+        runFullSystemPing(true);
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = `Gagal menyimpan: ${err.message}`;
+      }
+    });
+
+    testApiBtn.addEventListener('click', async () => {
+      const apiKey = normalizeApiKey(apiKeyInput.value);
+      const model = modelInput.value.trim() || 'blenger/deepseek-v4.1-flash';
+
+      ownerStatus.style.color = '#38bdf8';
+      ownerStatus.textContent = 'Menguji koneksi ke Vercel (/api/chat)...';
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            apiKey,
+            payload: {
+              model,
+              messages: [{ role: 'user', content: 'Balas satu kata: TERHUBUNG' }],
+              max_tokens: 15
+            }
+          })
+        });
+        const raw = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${raw.slice(0, 100)}`);
+        const data = JSON.parse(raw);
+        const reply = data.choices?.[0]?.message?.content || 'OK';
+        ownerStatus.style.color = '#34d399';
+        ownerStatus.textContent = `TERHUBUNG — Balasan AI: "${reply.trim()}"`;
+        runFullSystemPing(true);
+      } catch (err) {
+        ownerStatus.style.color = '#f87171';
+        ownerStatus.textContent = `Gagal: ${err.message}`;
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem(OWNER_SESSION_KEY) === 'true') {
+        unlockOwnerPanel();
+      }
+    });
+  </script>
+</body>
+</html>

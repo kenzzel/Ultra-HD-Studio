@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040609" />
+  <title>Live System Ping Monitor — by kenzz</title>
+  <style>
+    :root {
+      --bg-obsidian: #040609;
+      --glass-panel: rgba(14, 18, 27, 0.9);
+      --cyan: #00f0ff;
+      --indigo: #6366f1;
+      --platinum: #f8fafc;
+      --muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes rtlLineFlow {
+      0% { background-position: 0 0; }
+      100% { background-position: -96px 0; }
+    }
+
+    @keyframes rtlScanBeam {
+      0% { transform: translateX(120%); opacity: 0; }
+      15% { opacity: 0.95; }
+      85% { opacity: 0.95; }
+      100% { transform: translateX(-240%); opacity: 0; }
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.75); }
+    }
+
+    @keyframes radarSweepSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes radarWavePing {
+      0% { transform: scale(0.35); opacity: 0.9; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 240, 255, 0.045) 0px,
+          rgba(0, 240, 255, 0.045) 2px,
+          transparent 2px,
+          transparent 24px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(99, 102, 241, 0.03) 0px,
+          rgba(99, 102, 241, 0.03) 1px,
+          transparent 1px,
+          transparent 24px
+        );
+      background-size: 96px 100%, 100% 24px;
+      animation: rtlLineFlow 2.6s linear infinite;
+      color: var(--platinum); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 14px 14px 44px;
+      overflow-x: hidden;
+    }
+
+    .rtl-lines-panel {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--glass-panel);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.05) 0px,
+        rgba(0, 240, 255, 0.05) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 2s linear infinite;
+    }
+
+    .rtl-lines-panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 45%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--green), transparent);
+      animation: rtlScanBeam 2.8s linear infinite;
+      pointer-events: none;
+    }
+
+    header {
+      width: 100%; max-width: 820px; display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; margin-bottom: 12px;
+      border: 1.5px solid var(--border-subtle); border-radius: 16px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 9px; }
+    .brand-title {
+      font-size: 1rem; font-weight: 900; letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #ffffff 10%, #00f0ff 65%, #818cf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--green); font-size: 0.65rem; font-weight: 900;
+      padding: 3px 8px; border-radius: 999px; letter-spacing: 0.06em;
+    }
+    .live-pill.paused {
+      background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45);
+      color: var(--amber);
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      animation: livePulse 1.3s infinite ease-in-out;
+    }
+    .live-pill.paused .live-dot { background: var(--amber); animation: none; }
+
+    .brand-sub { font-size: 0.72rem; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .back-btn {
+      background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan); padding: 7px 12px; border-radius: 10px;
+      font-size: 0.75rem; font-weight: 800; text-decoration: none;
+    }
+
+    .container { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 14px; }
+
+    .summary-card {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 18px; padding: 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .summary-hero-left { display: flex; align-items: center; gap: 14px; }
+
+    .radar-ping-orb {
+      position: relative;
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.16) 0%, rgba(4, 6, 9, 0.92) 72%);
+      border: 2px solid rgba(0, 240, 255, 0.45);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2), inset 0 0 12px rgba(0, 240, 255, 0.15);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .radar-ping-orb::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px dashed rgba(52, 211, 153, 0.45);
+    }
+    .radar-ping-orb::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--cyan);
+      animation: radarWavePing 2s ease-out infinite;
+    }
+    .radar-sweep-cone {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 240, 255, 0.42) 0deg, rgba(52, 211, 153, 0.15) 55deg, transparent 95deg);
+      animation: radarSweepSpin 2.2s linear infinite;
+    }
+    .radar-ping-orb.paused .radar-sweep-cone,
+    .radar-ping-orb.paused::after {
+      animation-play-state: paused;
+    }
+    .radar-center-ms {
+      position: relative; z-index: 2;
+      font-size: 0.68rem; font-weight: 900; color: #ffffff;
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.8);
+      text-align: center; line-height: 1.1;
+    }
+    .radar-center-ms small {
+      display: block; font-size: 0.52rem; color: var(--cyan); font-weight: 800;
+    }
+
+    .summary-left { display: flex; flex-direction: column; gap: 4px; }
+    .overall-status {
+      font-size: 1.02rem; font-weight: 900; display: flex; align-items: center; gap: 8px;
+    }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    .pulse-dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .pulse-dot.degraded { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .pulse-dot.offline { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+    .summary-meta { font-size: 0.73rem; color: var(--muted); font-weight: 600; }
+
+    .live-clock-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      margin-top: 2px; width: fit-content;
+      background: rgba(6, 9, 15, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      padding: 4px 10px 4px 5px; border-radius: 999px;
+    }
+    .mini-analog-clock {
+      position: relative; width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+    }
+    .clock-hand-sec {
+      position: absolute; bottom: 50%; left: calc(50% - 0.75px);
+      width: 1.5px; height: 7px; background: var(--green);
+      transform-origin: bottom center;
+      border-radius: 2px;
+    }
+    .clock-hand-min {
+      position: absolute; bottom: 50%; left: calc(50% - 1px);
+      width: 2px; height: 5px; background: #ffffff;
+      transform-origin: bottom center;
+      border-radius: 2px;
+    }
+    .clock-center-pin {
+      position: absolute; top: 50%; left: 50%;
+      width: 3px; height: 3px; border-radius: 50%;
+      background: var(--cyan); transform: translate(-50%, -50%);
+    }
+    .live-digital-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem; font-weight: 800; color: var(--cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .summary-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .interval-select {
+      background: rgba(6, 9, 15, 0.9); border: 1px solid var(--border-subtle);
+      color: #ffffff; padding: 8px 10px; border-radius: 10px;
+      font-size: 0.74rem; font-weight: 800; outline: none;
+    }
+    .toggle-live-btn {
+      background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.42);
+      color: var(--green); padding: 8px 13px; border-radius: 10px;
+      font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+    .toggle-live-btn.paused {
+      background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.42);
+      color: var(--amber);
+    }
+    .ping-now-btn {
+      background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 55%, #6366f1 100%);
+      color: #020617; border: none; padding: 9px 14px; border-radius: 10px;
+      font-size: 0.78rem; font-weight: 900; cursor: pointer;
+    }
+    .ping-now-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .live-progress-track {
+      width: 100%; height: 4px; background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px; overflow: hidden; margin-top: -8px;
+      display: flex; justify-content: flex-end;
+    }
+    .live-progress-bar {
+      width: 0%; height: 100%;
+      background-image: repeating-linear-gradient(
+        -90deg,
+        #00f0ff 0px,
+        #00f0ff 10px,
+        #34d399 10px,
+        #34d399 20px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 1.2s linear infinite;
+      transition: width 0.25s linear;
+    }
+
+    .section-header-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: -4px;
+      padding: 4px 2px;
+      border-bottom: 1px dashed rgba(0, 240, 255, 0.25);
+    }
+    .section-title {
+      font-size: 0.82rem; font-weight: 900; letter-spacing: 0.05em;
+      color: var(--cyan); text-transform: uppercase;
+    }
+    .section-count-badge {
+      font-size: 0.7rem; font-weight: 800; color: var(--muted);
+      background: rgba(255, 255, 255, 0.06); padding: 3px 9px; border-radius: 999px;
+    }
+
+    .clock-gauge-ring {
+      position: relative;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: conic-gradient(var(--gauge-color, #00f0ff) calc(var(--gauge-pct, 75) * 1%), rgba(255, 255, 255, 0.09) 0);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.16);
+    }
+    .clock-gauge-ring::before {
+      content: "";
+      position: absolute;
+      inset: 3.5px;
+      border-radius: 50%;
+      background: #070b13;
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+    }
+    .clock-gauge-needle {
+      position: absolute;
+      bottom: 50%;
+      left: calc(50% - 0.75px);
+      width: 1.5px;
+      height: 13px;
+      background: var(--gauge-color, #00f0ff);
+      transform-origin: bottom center;
+      animation: radarSweepSpin var(--needle-speed, 2.4s) linear infinite;
+      opacity: 0.75;
+      border-radius: 2px;
+    }
+    .clock-gauge-text {
+      position: relative; z-index: 2;
+      font-size: 0.56rem; font-weight: 900; color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .clock-gauge-ring.sm { width: 32px; height: 32px; }
+    .clock-gauge-ring.sm::before { inset: 3px; }
+    .clock-gauge-ring.sm .clock-gauge-needle { height: 10px; }
+    .clock-gauge-ring.sm .clock-gauge-text { font-size: 0.52rem; }
+
+    .services-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    @media (max-width: 540px) {
+      .services-grid { grid-template-columns: 1fr; }
+    }
+
+    .service-card {
+      position: relative; overflow: hidden;
+      background-color: var(--glass-panel);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.045) 0px,
+        rgba(0, 240, 255, 0.045) 2px,
+        transparent 2px,
+        transparent 14px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 1.8s linear infinite;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px; padding: 14px 15px;
+      display: flex; flex-direction: column; gap: 9px;
+      transition: border-color 0.25s ease;
+    }
+    .service-card::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 55%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.7), transparent);
+      animation: rtlScanBeam 2.4s linear infinite;
+      pointer-events: none;
+    }
+    .service-card.online { border-color: rgba(52, 211, 153, 0.4); }
+    .service-card.offline, .service-card.error { border-color: rgba(248, 113, 113, 0.45); }
+    .service-card.unconfigured { border-color: rgba(251, 191, 36, 0.4); }
+
+    .svc-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .svc-title-group {
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+    }
+    .svc-name { font-size: 0.9rem; font-weight: 800; color: #ffffff; }
+    .status-pill {
+      font-size: 0.64rem; font-weight: 900; padding: 4px 9px; border-radius: 999px;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .status-pill.online { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .status-pill.offline, .status-pill.error { background: rgba(248, 113, 113, 0.16); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .status-pill.unconfigured { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .status-pill.loading { background: rgba(0, 240, 255, 0.14); color: var(--cyan); }
+
+    .svc-bottom {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.74rem; color: var(--muted);
+    }
+    .svc-link { color: var(--cyan); text-decoration: none; font-weight: 700; }
+    .svc-link:hover { text-decoration: underline; }
+    .latency-badge {
+      font-weight: 800; color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08); padding: 2px 8px; border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .spark-bars {
+      position: relative;
+      display: flex; align-items: flex-end; gap: 3px; height: 22px;
+      padding-top: 2px;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.12) 0px,
+        rgba(0, 240, 255, 0.12) 1px,
+        transparent 1px,
+        transparent 8px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 1.4s linear infinite;
+      border-radius: 4px;
+    }
+    .spark-bar {
+      flex: 1; min-height: 4px; border-radius: 2px;
+      background: rgba(0, 240, 255, 0.45);
+      transition: height 0.25s ease;
+    }
+    .spark-bar.ok { background: var(--green); }
+    .spark-bar.warn { background: var(--amber); }
+    .spark-bar.err { background: var(--red); }
+
+    .pages-card {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .page-row {
+      position: relative; overflow: hidden;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid rgba(0, 240, 255, 0.14);
+      border-radius: 12px;
+      background-color: rgba(8, 12, 20, 0.72);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.085) 0px,
+        rgba(0, 240, 255, 0.085) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 1.6s linear infinite;
+    }
+    .page-row::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--green), transparent);
+      animation: rtlScanBeam 2.4s linear infinite;
+      animation-delay: var(--scan-delay, 0s);
+      pointer-events: none;
+    }
+    .page-row.is-offline {
+      border-color: rgba(248, 113, 113, 0.35);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(248, 113, 113, 0.09) 0px,
+        rgba(248, 113, 113, 0.09) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+    }
+    .page-row.is-offline::after {
+      background: linear-gradient(90deg, transparent, var(--red), var(--amber), transparent);
+    }
+
+    .page-left-group {
+      display: flex; align-items: center; gap: 10px; min-width: 0; position: relative; z-index: 1;
+    }
+    .page-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .page-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .page-title { font-size: 0.84rem; font-weight: 800; color: #f8fafc; }
+    .page-type-tag {
+      font-size: 0.58rem; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .page-type-tag.html {
+      background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+    .page-type-tag.api {
+      background: rgba(0, 240, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+    .page-type-tag.pwa {
+      background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .page-path {
+      font-size: 0.7rem; color: var(--muted); font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .page-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; position: relative; z-index: 1; }
+    .open-page-link {
+      font-size: 0.66rem; font-weight: 800; color: var(--cyan);
+      text-decoration: none; border: 1px solid rgba(0, 240, 255, 0.32);
+      background: rgba(0, 240, 255, 0.08); padding: 3px 8px; border-radius: 7px;
+    }
+    .open-page-link:hover { background: rgba(0, 240, 255, 0.18); }
+
+    .live-log-box {
+      position: relative;
+      background-color: rgba(5, 8, 14, 0.94);
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.04) 0px,
+        rgba(0, 240, 255, 0.04) 2px,
+        transparent 2px,
+        transparent 18px
+      );
+      background-size: 96px 100%;
+      animation: rtlLineFlow 2s linear infinite;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px; padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.71rem; color: #cbd5e1; max-height: 150px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .log-line {
+      padding-bottom: 3px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .log-line span.ts { color: var(--cyan); font-weight: 700; }
+    .log-line span.ok { color: var(--green); font-weight: 700; }
+    .log-line span.bad { color: var(--red); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <header class="rtl-lines-panel">
+    <div>
+      <div class="brand-row">
+        <div class="brand-title">SYSTEM PING MONITOR</div>
+        <span class="live-pill" id="liveBadgePill"><span class="live-dot"></span><span id="liveBadgeText">LIVE</span></span>
+      </div>
+      <div class="brand-sub">Supabase • Upstash • WA Status Uploader • KenzzStore • Semua Halaman</div>
+    </div>
+    <a class="back-btn" href="index.html">← Menu Utama</a>
+  </header>
+
+  <main class="container">
+    <section class="summary-card rtl-lines-panel">
+      <div class="summary-hero-left">
+        <div class="radar-ping-orb" id="radarPingOrb" title="Live Radar Ping">
+          <div class="radar-sweep-cone"></div>
+          <div class="radar-center-ms" id="radarCenterMs">--<small>ms</small></div>
+        </div>
+
+        <div class="summary-left">
+          <div class="overall-status">
+            <span class="pulse-dot" id="overallDot"></span>
+            <span id="overallStatusText">Menghubungkan Live Monitor...</span>
+          </div>
+          <div class="summary-meta" id="summaryMetaText">Memulai ping otomatis pertama...</div>
+          <div class="live-clock-chip" title="Waktu Sistem Real-Time">
+            <div class="mini-analog-clock">
+              <div class="clock-hand-min" id="clockHandMin"></div>
+              <div class="clock-hand-sec" id="clockHandSec"></div>
+              <div class="clock-center-pin"></div>
+            </div>
+            <span class="live-digital-clock" id="liveDigitalClock">--:--:-- WIB</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <select class="interval-select" id="intervalSelect" title="Interval Live Ping">
+          <option value="3000">Tiap 3 Detik</option>
+          <option value="5000" selected>Tiap 5 Detik</option>
+          <option value="10000">Tiap 10 Detik</option>
+          <option value="30000">Tiap 30 Detik</option>
+        </select>
+        <button class="toggle-live-btn" id="toggleLiveBtn" type="button">Jeda Live</button>
+        <button class="ping-now-btn" id="pingNowBtn" type="button">Ping Sekarang</button>
+      </div>
+    </section>
+
+    <div class="live-progress-track">
+      <div class="live-progress-bar" id="liveProgressBar"></div>
+    </div>
+
+    <div class="section-header-row">
+      <div class="section-title">Layanan Inti, WA Uploader & Channel</div>
+    </div>
+    <section class="services-grid" id="servicesGrid">
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">WA Status Uploader (Server)</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa server.js...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">Supabase (DB & Storage)</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa koneksi...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">Upstash Redis (Uptas)</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa koneksi...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">AI API Key</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa autentikasi...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">KenzzStore</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa kenzzstore.web.id...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+      <div class="service-card">
+        <div class="svc-top"><span class="svc-name">Channel WhatsApp</span><span class="status-pill loading">PING...</span></div>
+        <div class="svc-bottom"><span>Memeriksa saluran WhatsApp...</span><span class="latency-badge">-- ms</span></div>
+      </div>
+    </section>
+
+    <div class="section-header-row">
+      <div class="section-title">Semua Halaman Web yang Berjalan</div>
+      <span class="section-count-badge" id="webPagesCountBadge">Memeriksa...</span>
+    </div>
+    <section class="pages-card rtl-lines-panel" id="webPagesListCard">
+      <div class="page-row">
+        <div class="page-info">
+          <span class="page-title">Memindai semua halaman web aktif...</span>
+          <span class="page-path">index.html, index_2.html, login.html, hd.html, video.html, potret.html, promo.html...</span>
+        </div>
+        <span class="status-pill loading">PING...</span>
+      </div>
+    </section>
+
+    <div class="section-header-row">
+      <div class="section-title">Endpoint API & Sistem Backend</div>
+      <span class="section-count-badge" id="apiPagesCountBadge">Memeriksa...</span>
+    </div>
+    <section class="pages-card rtl-lines-panel" id="apiPagesListCard">
+      <div class="page-row">
+        <div class="page-info">
+          <span class="page-title">Memuat endpoint API backend...</span>
+          <span class="page-path">/api/ping & /api/health</span>
+        </div>
+        <span class="status-pill loading">PING...</span>
+      </div>
+    </section>
+
+    <div class="section-header-row">
+      <div class="section-title">Live Stream Log</div>
+    </div>
+    <section class="live-log-box" id="liveLogBox"></section>
+  </main>
+
+  <script>
+    // Alamat server WhatsApp Status Uploader (server.js)
+    const WA_UPLOADER_SERVER_URL = localStorage.getItem('uhd_wa_server_url') || 'http://127.0.0.1:8081';
+
+    const liveBadgePill = document.getElementById('liveBadgePill');
+    const liveBadgeText = document.getElementById('liveBadgeText');
+    const radarPingOrb = document.getElementById('radarPingOrb');
+    const radarCenterMs = document.getElementById('radarCenterMs');
+    const clockHandSec = document.getElementById('clockHandSec');
+    const clockHandMin = document.getElementById('clockHandMin');
+    const liveDigitalClock = document.getElementById('liveDigitalClock');
+    const overallDot = document.getElementById('overallDot');
+    const overallStatusText = document.getElementById('overallStatusText');
+    const summaryMetaText = document.getElementById('summaryMetaText');
+    const intervalSelect = document.getElementById('intervalSelect');
+    const toggleLiveBtn = document.getElementById('toggleLiveBtn');
+    const pingNowBtn = document.getElementById('pingNowBtn');
+    const liveProgressBar = document.getElementById('liveProgressBar');
+    const servicesGrid = document.getElementById('servicesGrid');
+    const webPagesListCard = document.getElementById('webPagesListCard');
+    const webPagesCountBadge = document.getElementById('webPagesCountBadge');
+    const apiPagesListCard = document.getElementById('apiPagesListCard');
+    const apiPagesCountBadge = document.getElementById('apiPagesCountBadge');
+    const liveLogBox = document.getElementById('liveLogBox');
+
+    const RUNNING_WEB_PAGES = [
+      { name: 'Beranda Utama Studio', path: '/index.html', href: 'index.html', kind: 'html', openable: true },
+      { name: 'WA Status Uploader Dashboard', path: '/index_2.html', href: 'index_2.html', kind: 'html', openable: true },
+      { name: 'Halaman Login & Daftar Akun', path: '/login.html', href: 'login.html', kind: 'html', openable: true },
+      { name: 'Restorasi HD Foto 4K', path: '/hd.html', href: 'hd.html', kind: 'html', openable: true },
+      { name: 'Restorasi HD Video 4K', path: '/video.html', href: 'video.html', kind: 'html', openable: true },
+      { name: 'Kamera Potret AI Studio', path: '/potret.html', href: 'potret.html', kind: 'html', openable: true },
+      { name: 'Tukar Kode Promo & Voucher', path: '/promo.html', href: 'promo.html', kind: 'html', openable: true },
+      { name: 'Profil & Pengaturan Akun', path: '/profile.html', href: 'profile.html', kind: 'html', openable: true },
+      { name: 'Panel Owner Utama', path: '/owner.html', href: 'owner.html', kind: 'html', openable: true },
+      { name: 'Panel Owner Cadangan', path: '/owner_2.html', href: 'owner_2.html', kind: 'html', openable: true },
+      { name: 'Live System Ping Monitor', path: '/ping.html', href: 'ping.html', kind: 'html', openable: true },
+      { name: 'Web App Manifest (PWA)', path: '/manifest.json', href: 'manifest.json', kind: 'pwa', openable: false },
+      { name: 'Service Worker Offline', path: '/sw.js', href: 'sw.js', kind: 'pwa', openable: false }
+    ];
+
+    let isLiveRunning = true;
+    let isFetchingPing = false;
+    let pingCount = 0;
+    let elapsedMs = 0;
+    let tickTimer = null;
+
+    const latencyHistory = {
+      wa_uploader: [],
+      supabase: [],
+      upstash: [],
+      apikey: [],
+      kenzzstore: [],
+      whatsapp: []
+    };
+
+    function updateLiveClock() {
+      const now = new Date();
+      const sec = now.getSeconds();
+      const min = now.getMinutes();
+      clockHandSec.style.transform = `rotate(${sec * 6}deg)`;
+      clockHandMin.style.transform = `rotate(${(min * 6) + (sec * 0.1)}deg)`;
+      liveDigitalClock.textContent = now.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    function renderClockGauge(ms, ok, sizeClass = '') {
+      const val = Number(ms) || 0;
+      let color = '#34d399';
+      let pct = 92;
+      let speed = '1.8s';
+
+      if (!ok) {
+        color = '#f87171';
+        pct = 24;
+        speed = '5s';
+      } else if (val > 800) {
+        color = '#fbbf24';
+        pct = 55;
+        speed = '3.2s';
+      } else if (val > 250) {
+        color = '#00f0ff';
+        pct = 78;
+        speed = '2.3s';
+      }
+
+      const shortLabel = val >= 1000 ? `${(val / 1000).toFixed(1)}s` : `${val}`;
+      return `
+        <div class="clock-gauge-ring ${sizeClass}" style="--gauge-color:${color};--gauge-pct:${pct};--needle-speed:${speed}" title="Latensi: ${val} ms">
+          <div class="clock-gauge-needle"></div>
+          <span class="clock-gauge-text">${shortLabel}</span>
+        </div>
+      `;
+    }
+
+    function pushLatencySample(key, ms, ok) {
+      if (!latencyHistory[key]) latencyHistory[key] = [];
+      latencyHistory[key].push({ ms: Number(ms) || 0, ok: Boolean(ok) });
+      if (latencyHistory[key].length > 14) latencyHistory[key].shift();
+    }
+
+    function renderSparkBars(key) {
+      const arr = latencyHistory[key] || [];
+      if (arr.length === 0) return '';
+      const maxVal = Math.max(200, ...arr.map(x => x.ms));
+      const barsHtml = arr.map(item => {
+        const pct = Math.max(18, Math.min(100, Math.round((item.ms / maxVal) * 100)));
+        const cls = !item.ok ? 'err' : (item.ms > 900 ? 'warn' : 'ok');
+        return `<div class="spark-bar ${cls}" style="height:${pct}%" title="${item.ms} ms"></div>`;
+      }).join('');
+      return `<div class="spark-bars">${barsHtml}</div>`;
+    }
+
+    function appendLiveLog(ok, summaryText) {
+      const nowStr = new Date().toLocaleTimeString('id-ID');
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.innerHTML = `<span class="ts">[${nowStr}]</span> <span class="${ok ? 'ok' : 'bad'}">${ok ? 'ONLINE' : 'DEGRADED'}</span> — ${summaryText}`;
+      liveLogBox.prepend(line);
+      while (liveLogBox.children.length > 25) liveLogBox.removeChild(liveLogBox.lastChild);
+    }
+
+    function badgeLabel(status) {
+      if (status === 'online') return 'ONLINE';
+      if (status === 'unconfigured') return 'BELUM DIISI';
+      return 'OFFLINE / ERROR';
+    }
+
+    function renderServiceCard(key, title, data) {
+      const info = data || { status: 'error', detail: 'Tidak ada respons', latencyMs: 0, ok: false };
+      const st = info.status || 'error';
+      const detailHtml = info.url
+        ? `<a class="svc-link" href="${info.url}" target="_blank" rel="noopener">${info.detail || info.url} ↗</a>`
+        : `<span>${info.detail || '-'}</span>`;
+
+      return `
+        <div class="service-card ${st}">
+          <div class="svc-top">
+            <div class="svc-title-group">
+              ${renderClockGauge(info.latencyMs, info.ok)}
+              <span class="svc-name">${title}</span>
+            </div>
+            <span class="status-pill ${st}">${badgeLabel(st)}</span>
+          </div>
+          ${renderSparkBars(key)}
+          <div class="svc-bottom">
+            ${detailHtml}
+            <span class="latency-badge">${info.latencyMs ?? 0} ms</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Ping langsung ke server.js WhatsApp Status Uploader (/api/health)
+    async function pingWaUploaderServer() {
+      const start = performance.now();
+      const baseUrl = WA_UPLOADER_SERVER_URL.replace(/\/+$/, '');
+      try {
+        const res = await fetch(`${baseUrl}/api/health?t=${Date.now()}`, { cache: 'no-store' });
+        const latencyMs = Math.max(1, Math.round(performance.now() - start));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const health = await res.json();
+        const waStatus = health.connected
+          ? 'WhatsApp Terhubung'
+          : (health.connecting ? 'Menghubungkan WA...' : 'Server Aktif (WA Terputus)');
+        return {
+          ok: true,
+          status: 'online',
+          latencyMs,
+          url: baseUrl,
+          detail: waStatus
+        };
+      } catch (err) {
+        const latencyMs = Math.max(1, Math.round(performance.now() - start));
+        return {
+          ok: false,
+          status: 'offline',
+          latencyMs,
+          url: baseUrl,
+          detail: `Server ${baseUrl} offline`
+        };
+      }
+    }
+
+    async function pingAllWebPages() {
+      const checks = RUNNING_WEB_PAGES.map(async (page) => {
+        const start = performance.now();
+        try {
+          const res = await fetch(`${page.href}?_ping=${Date.now()}`, {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          const latencyMs = Math.max(1, Math.round(performance.now() - start));
+          const ok = res.ok;
+          return {
+            ...page,
+            ok,
+            statusCode: res.status,
+            latencyMs,
+            detail: ok ? `HTTP ${res.status} Aktif` : `HTTP ${res.status} Tidak Ditemukan`
+          };
+        } catch (err) {
+          const latencyMs = Math.max(1, Math.round(performance.now() - start));
+          return {
+            ...page,
+            ok: false,
+            statusCode: 0,
+            latencyMs,
+            detail: err.message || 'Gagal diakses'
+          };
+        }
+      });
+
+      return Promise.all(checks);
+    }
+
+    function renderWebPagesList(results) {
+      const onlineCount = results.filter(r => r.ok).length;
+      webPagesCountBadge.textContent = `${onlineCount}/${results.length} Aktif`;
+
+      webPagesListCard.innerHTML = results.map((p, idx) => {
+        const st = p.ok ? 'online' : 'error';
+        const rowClass = p.ok ? 'page-row' : 'page-row is-offline';
+        const scanDelay = `${(idx * 0.18).toFixed(2)}s`;
+        const tagLabel = p.kind === 'pwa' ? 'PWA' : 'PAGE';
+        const openBtnHtml = (p.openable && p.ok)
+          ? `<a class="open-page-link" href="${p.href}" target="_blank" rel="noopener">Buka ↗</a>`
+          : '';
+
+        return `
+          <div class="${rowClass}" style="--scan-delay:${scanDelay}">
+            <div class="page-left-group">
+              ${renderClockGauge(p.latencyMs, p.ok, 'sm')}
+              <div class="page-info">
+                <div class="page-title-row">
+                  <span class="page-title">${p.name}</span>
+                  <span class="page-type-tag ${p.kind}">${tagLabel}</span>
+                </div>
+                <span class="page-path">${p.path} • ${p.detail}</span>
+              </div>
+            </div>
+            <div class="page-right">
+              ${openBtnHtml}
+              <span class="latency-badge">${p.latencyMs} ms</span>
+              <span class="status-pill ${st}">${p.ok ? 'ONLINE' : 'OFFLINE'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function runAllPings() {
+      if (isFetchingPing) return;
+      isFetchingPing = true;
+      elapsedMs = 0;
+      liveProgressBar.style.width = '100%';
+      pingNowBtn.disabled = true;
+
+      try {
+        const [apiResult, webPageResults, waServerResult] = await Promise.all([
+          fetch(`/api/ping?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).catch(() => ({
+            status: 'degraded',
+            totalLatencyMs: 0,
+            services: {},
+            pages: []
+          })),
+          pingAllWebPages(),
+          pingWaUploaderServer()
+        ]);
+
+        pingCount += 1;
+        renderWebPagesList(webPageResults);
+
+        const allWebOk = webPageResults.every(p => p.ok);
+        const isBackendOnline = apiResult.status === 'online';
+        const isEverythingOnline = isBackendOnline && allWebOk && waServerResult.ok;
+
+        const displayLatency = apiResult.totalLatencyMs || waServerResult.latencyMs || 0;
+        radarCenterMs.innerHTML = `${displayLatency}<small>ms</small>`;
+
+        overallDot.className = `pulse-dot ${isEverythingOnline ? 'online' : 'degraded'}`;
+        overallStatusText.textContent = isEverythingOnline
+          ? 'Semua Layanan & Halaman Online'
+          : 'Sebagian Layanan atau Halaman Perlu Perhatian';
+
+        const activePagesCount = webPageResults.filter(p => p.ok).length;
+        const timeStr = new Date().toLocaleTimeString('id-ID');
+        summaryMetaText.textContent = `Ping #${pingCount} • Halaman: ${activePagesCount}/${webPageResults.length} • WA Server: ${waServerResult.ok ? 'Online' : 'Offline'} • Update: ${timeStr}`;
+
+        const svc = apiResult.services || {};
+        pushLatencySample('wa_uploader', waServerResult.latencyMs, waServerResult.ok);
+        pushLatencySample('supabase', svc.supabase?.latencyMs, svc.supabase?.ok);
+        pushLatencySample('upstash', svc.upstash?.latencyMs, svc.upstash?.ok);
+        pushLatencySample('apikey', svc.apikey?.latencyMs, svc.apikey?.ok);
+        pushLatencySample('kenzzstore', svc.kenzzstore?.latencyMs, svc.kenzzstore?.ok);
+        pushLatencySample('whatsapp', svc.whatsapp?.latencyMs, svc.whatsapp?.ok);
+
+        servicesGrid.innerHTML = [
+          renderServiceCard('wa_uploader', 'WA Status Uploader (server.js)', waServerResult),
+          renderServiceCard('supabase', 'Supabase (DB & Storage)', svc.supabase),
+          renderServiceCard('upstash', 'Upstash Redis (Uptas)', svc.upstash),
+          renderServiceCard('apikey', 'AI API Key', svc.apikey),
+          renderServiceCard('kenzzstore', 'KenzzStore', svc.kenzzstore),
+          renderServiceCard('whatsapp', 'Channel WhatsApp', svc.whatsapp)
+        ].join('');
+
+        // Gabungkan endpoint /api/ping dengan endpoint WA Status Uploader (/api/health & /api/state)
+        const backendEndpoints = [
+          {
+            name: 'WA Status Health (/api/health)',
+            path: `${WA_UPLOADER_SERVER_URL}/api/health`,
+            ok: waServerResult.ok,
+            latencyMs: waServerResult.latencyMs,
+            detail: waServerResult.detail
+          },
+          ...(Array.isArray(apiResult.pages) ? apiResult.pages : [])
+        ];
+
+        const okEndpoints = backendEndpoints.filter(p => p.ok).length;
+        apiPagesCountBadge.textContent = `${okEndpoints}/${backendEndpoints.length} Aktif`;
+
+        apiPagesListCard.innerHTML = backendEndpoints.map((p, idx) => {
+          const st = p.ok ? 'online' : 'error';
+          const rowClass = p.ok ? 'page-row' : 'page-row is-offline';
+          const scanDelay = `${(idx * 0.22).toFixed(2)}s`;
+          return `
+            <div class="${rowClass}" style="--scan-delay:${scanDelay}">
+              <div class="page-left-group">
+                ${renderClockGauge(p.latencyMs, p.ok, 'sm')}
+                <div class="page-info">
+                  <div class="page-title-row">
+                    <span class="page-title">${p.name}</span>
+                    <span class="page-type-tag api">API</span>
+                  </div>
+                  <span class="page-path">${p.path} • ${p.detail}</span>
+                </div>
+              </div>
+              <div class="page-right">
+                <span class="latency-badge">${p.latencyMs} ms</span>
+                <span class="status-pill ${st}">${p.ok ? 'OK' : 'GAGAL'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        appendLiveLog(
+          isEverythingOnline,
+          `Pages: ${activePagesCount}/${webPageResults.length} | WA Uploader: ${waServerResult.detail} (${waServerResult.latencyMs}ms)`
+        );
+      } catch (err) {
+        radarCenterMs.innerHTML = `ERR<small>ping</small>`;
+        overallDot.className = 'pulse-dot offline';
+        overallStatusText.textContent = 'Gagal Menjalankan Ping Monitor';
+        summaryMetaText.textContent = err.message || 'Periksa koneksi server.';
+        appendLiveLog(false, err.message || 'Koneksi terputus');
+      } finally {
+        isFetchingPing = false;
+        elapsedMs = 0;
+        liveProgressBar.style.width = '0%';
+        pingNowBtn.disabled = false;
+      }
+    }
+
+    function startLiveLoop() {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (!isLiveRunning || isFetchingPing || document.hidden) return;
+        const intervalMs = Number(intervalSelect.value) || 5000;
+        elapsedMs += 250;
+        const pct = Math.min(100, (elapsedMs / intervalMs) * 100);
+        liveProgressBar.style.width = `${pct}%`;
+
+        if (elapsedMs >= intervalMs) runAllPings();
+      }, 250);
+    }
+
+    toggleLiveBtn.addEventListener('click', () => {
+      isLiveRunning = !isLiveRunning;
+      liveBadgePill.classList.toggle('paused', !isLiveRunning);
+      radarPingOrb.classList.toggle('paused', !isLiveRunning);
+      liveBadgeText.textContent = isLiveRunning ? 'LIVE' : 'PAUSED';
+      toggleLiveBtn.classList.toggle('paused', !isLiveRunning);
+      toggleLiveBtn.textContent = isLiveRunning ? 'Jeda Live' : 'Lanjut Live';
+      if (isLiveRunning) runAllPings();
+    });
+
+    intervalSelect.addEventListener('change', () => {
+      elapsedMs = 0;
+      liveProgressBar.style.width = '0%';
+    });
+
+    pingNowBtn.addEventListener('click', runAllPings);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isLiveRunning) runAllPings();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      runAllPings();
+      startLiveLoop();
+    });
+  </script>
+</body>
+</html>
