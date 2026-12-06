@@ -220,7 +220,7 @@
     }
 
     const SUPABASE_URL = 'https://lzsxuqjpuxowtywrwimt.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6c3h1cWpwdXhvd3R5d3J3aW10Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI3MTUyNCwiZXhwIjoyMTExODQ3NTI0fQ.Ld1bKNYkUpBFRrEkUDDEgnN6bQPwLMBLDdOHXo30lHs';
+    const SUPABASE_ANON_KEY = 'ISI_SUPABASE_ANON_PUBLIC_KEY_DI_SINI';
     const sbClient = (window.supabase && !SUPABASE_ANON_KEY.startsWith('ISI_'))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
@@ -352,8 +352,18 @@
             pin
           })
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Gagal autentikasi');
+        const responseText = await res.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : {};
+        } catch (_) {
+          const preview = responseText.replace(/\\s+/g, ' ').trim().slice(0, 180);
+          if (res.status === 404 || /page (could not be found|not found)|deployment not found/i.test(preview)) {
+            throw new Error('Endpoint /api/limit tidak ditemukan (404). Pastikan folder api/ ikut ter-deploy dan Root Directory Vercel menunjuk ke folder pro-camera-main.');
+          }
+          throw new Error('Server mengirim respons bukan JSON (HTTP ' + res.status + '). Periksa deployment Vercel dan Function Logs. Respons: ' + (preview || '(kosong)'));
+        }
+        if (!res.ok) throw new Error(data.error || ('Gagal autentikasi (HTTP ' + res.status + ')'));
 
         const activeUsername = data.username || identifier;
         localStorage.setItem('uhd_account_user', activeUsername);
