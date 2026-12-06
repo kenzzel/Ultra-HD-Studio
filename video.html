@@ -2120,28 +2120,28 @@
       return new Promise((resolve, reject) => {
         const maxTime = Number.isFinite(videoEl.duration) ? Math.max(0, videoEl.duration - 0.01) : targetSec;
         const clamped = Math.max(0, Math.min(maxTime, targetSec));
-        const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= 0.035;
+        const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= 0.06;
         if (closeEnough() && videoEl.readyState >= 2 && !videoEl.seeking) {
           resolve();
           return;
         }
 
         let done = false;
+        let seeked = false;
         let frameCallbackId = null;
+        let fallbackTimer = null;
         const cleanup = () => {
           videoEl.removeEventListener('seeked', onSeeked);
           videoEl.removeEventListener('error', onError);
           clearTimeout(timer);
+          clearTimeout(fallbackTimer);
           if (frameCallbackId !== null && videoEl.cancelVideoFrameCallback) {
             try { videoEl.cancelVideoFrameCallback(frameCallbackId); } catch (_) {}
           }
         };
-        const finish = () => {
-          if (done) return;
-          if (!closeEnough() || videoEl.readyState < 2) {
-            fail(new Error(`Frame tidak siap pada ${clamped.toFixed(3)} detik`));
-            return;
-          }
+        const finishIfReady = () => {
+          if (done || !seeked) return;
+          if (videoEl.readyState < 2 || videoEl.seeking || !closeEnough()) return;
           done = true;
           cleanup();
           resolve();
@@ -2154,23 +2154,35 @@
         };
         const onError = () => fail(new Error('Gagal membaca frame video saat seek'));
         const onSeeked = () => {
+          seeked = true;
+          // Android Chromium can omit requestVideoFrameCallback for a paused video
+          // after a seek. Treat seeked + HAVE_CURRENT_DATA as a valid decoded frame,
+          // then verify again on the next paint instead of waiting indefinitely.
+          requestAnimationFrame(() => requestAnimationFrame(finishIfReady));
           if (videoEl.requestVideoFrameCallback) {
-            frameCallbackId = videoEl.requestVideoFrameCallback((now, meta) => {
-              if (meta && Number.isFinite(meta.mediaTime) && Math.abs(meta.mediaTime - clamped) > 0.12) {
-                fail(new Error('Browser mengirim frame yang tidak sesuai timestamp'));
-                return;
-              }
-              finish();
-            });
-          } else {
-            requestAnimationFrame(() => requestAnimationFrame(finish));
+            try {
+              frameCallbackId = videoEl.requestVideoFrameCallback((now, meta) => {
+                if (meta && Number.isFinite(meta.mediaTime) && Math.abs(meta.mediaTime - clamped) > 0.15) {
+                  // Some mobile decoders report the adjacent keyframe timestamp;
+                  // currentTime and readyState remain the primary seek checks.
+                }
+                finishIfReady();
+              });
+            } catch (_) {}
           }
+          fallbackTimer = setTimeout(finishIfReady, 350);
         };
-        const timer = setTimeout(() => fail(new Error('Timeout saat menunggu frame video (10 detik)')), 10000);
+        const timer = setTimeout(() => fail(new Error('Timeout saat menunggu frame video (10 detik). Periksa codec atau decoder browser.')), 10000);
         videoEl.addEventListener('seeked', onSeeked, { once: true });
         videoEl.addEventListener('error', onError, { once: true });
         try {
           videoEl.currentTime = clamped;
+          // Seeking to the already-current timestamp may not emit `seeked`.
+          if (!videoEl.seeking && closeEnough() && videoEl.readyState >= 2) {
+            seeked = true;
+            requestAnimationFrame(() => requestAnimationFrame(finishIfReady));
+            fallbackTimer = setTimeout(finishIfReady, 350);
+          }
         } catch (err) {
           fail(err);
         }
