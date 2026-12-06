@@ -589,7 +589,7 @@
         </div>
 
         <div class="secondary-actions">
-          <a class="sec-btn" id="stageDownloadBtn" href="#" download="UltraHD-Video.webm">Unduh</a>
+          <a class="sec-btn" id="stageDownloadBtn" href="#" download="UltraHD-Video">Unduh</a>
           <button class="sec-btn share-btn" id="stageShareBtn" type="button">Bagikan</button>
           <button class="sec-btn" id="changeVideoBtn" type="button">Ganti</button>
           <button class="sec-btn danger" id="stageDeleteBtn" type="button">Hapus</button>
@@ -1983,37 +1983,47 @@
       syncPlayStopButtonUI();
     }
 
-    // Integrasi Tombol Unduh Video ke Galeri Perangkat via storage-helper.js
+    // Simpan dengan ekstensi yang sesuai MIME asli hasil encoder. Tidak pernah
+    // mengganti nama WebM menjadi MP4 karena itu bukan konversi format.
     stageDownloadBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       const cur = getCurrentVideo();
       if (!cur) return;
-      
       const targetUrl = cur.enhancedUrl || cur.originalUrl;
       if (!targetUrl) return;
 
-      stageDownloadBtn.textContent = 'Menyimpan ke Galeri...';
+      stageDownloadBtn.textContent = 'Menyiapkan video...';
       stageDownloadBtn.style.pointerEvents = 'none';
-
+      let tempUrl = null;
       try {
-        const stamp = new Date().toLocaleTimeString('id-ID').replace(/\./g, '-');
-        const fileName = cur.isHD
-          ? `UltraHD-Master-${cur.resLabel.replace(/\s+/g, '')}-${stamp}.${cur.outExt}`
-          : `Video-Asli-${stamp}.${cur.origExt}`;
-        const mimeType = cur.outExt === 'mp4' ? 'video/mp4' : 'video/webm';
-
         const blob = cur.enhancedBlob || await (await fetch(targetUrl)).blob();
+        const mime = (blob.type || (cur.outExt === 'mp4' ? 'video/mp4' : 'video/webm')).split(';')[0].toLowerCase();
+        const ext = mime.includes('mp4') ? 'mp4' : (mime.includes('webm') ? 'webm' : (cur.isHD ? cur.outExt : cur.origExt));
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const baseName = cur.isHD
+          ? `UltraHD-Master-${(cur.resLabel || 'HD').replace(/\s+/g, '')}-${stamp}`
+          : `Video-Asli-${stamp}`;
+        const fileName = `${baseName}.${ext || 'mp4'}`;
 
-        await window.UltraHDStorage.saveMediaToGallery(
-          blob,
-          fileName,
-          mimeType
-        );
-        stageDownloadBtn.textContent = 'Berhasil Disimpan!';
+        if (window.UltraHDStorage && typeof window.UltraHDStorage.saveMediaToGallery === 'function') {
+          await window.UltraHDStorage.saveMediaToGallery(blob, fileName, mime);
+          stageDownloadBtn.textContent = 'Berhasil Disimpan!';
+        } else {
+          tempUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = tempUrl;
+          a.download = fileName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          stageDownloadBtn.textContent = `Mengunduh ${ext.toUpperCase()}...`;
+        }
       } catch (err) {
-        alert('Gagal menyimpan ke galeri: ' + err.message);
+        alert('Gagal menyimpan video: ' + (err && err.message ? err.message : 'Kesalahan tidak diketahui'));
         stageDownloadBtn.textContent = 'Unduh';
       } finally {
+        if (tempUrl) setTimeout(() => URL.revokeObjectURL(tempUrl), 30000);
         setTimeout(() => {
           stageDownloadBtn.textContent = 'Unduh';
           stageDownloadBtn.style.pointerEvents = 'auto';
@@ -2026,10 +2036,11 @@
       if (!cur) return;
       try {
         const targetUrl = cur.enhancedUrl || cur.originalUrl;
-        const ext = cur.isHD ? cur.outExt : cur.origExt;
-        const mime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
-        const fileName = cur.isHD ? `UltraHD-${cur.resLabel.replace(/\s+/g, '')}.${ext}` : cur.name;
         const blob = cur.enhancedBlob || await (await fetch(targetUrl)).blob();
+        const mime = (blob.type || (cur.outExt === 'mp4' ? 'video/mp4' : 'video/webm')).split(';')[0].toLowerCase();
+        const ext = mime.includes('mp4') ? 'mp4' : (mime.includes('webm') ? 'webm' : (cur.isHD ? cur.outExt : cur.origExt));
+        const baseName = cur.isHD ? `UltraHD-${(cur.resLabel || 'HD').replace(/\s+/g, '')}` : (cur.name || 'Video-Asli');
+        const fileName = `${baseName}.${ext}`;
         const file = new File([blob], fileName, { type: mime });
 
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -2057,14 +2068,21 @@
     }
 
     function getSafeMimeTypes() {
+      if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return [];
+      // Utamakan MP4/H.264 bila browser benar-benar mendukungnya.
+      // Jika tidak, gunakan WebM dan simpan sebagai .webm secara jujur.
       return [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4',
         'video/webm;codecs=vp9,opus',
         'video/webm;codecs=vp8,opus',
         'video/webm;codecs=vp9',
         'video/webm;codecs=vp8',
-        'video/webm',
-        'video/mp4'
-      ].filter(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+        'video/webm'
+      ].filter(m => {
+        try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+      });
     }
 
     function drawVideoWatermark(ctx, w, h, enabled) {
@@ -2099,33 +2117,62 @@
     }
 
     function seekVideoToExactTime(videoEl, targetSec) {
-      return new Promise((resolve) => {
-        const clamped = Math.max(0, Math.min(Math.max(0, (videoEl.duration || 0) - 0.005), targetSec));
-        if (Math.abs((videoEl.currentTime || 0) - clamped) < 0.0015 && videoEl.readyState >= 2) {
+      return new Promise((resolve, reject) => {
+        const maxTime = Number.isFinite(videoEl.duration) ? Math.max(0, videoEl.duration - 0.01) : targetSec;
+        const clamped = Math.max(0, Math.min(maxTime, targetSec));
+        const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= 0.035;
+        if (closeEnough() && videoEl.readyState >= 2 && !videoEl.seeking) {
           resolve();
           return;
         }
+
         let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
+        let frameCallbackId = null;
+        const cleanup = () => {
           videoEl.removeEventListener('seeked', onSeeked);
+          videoEl.removeEventListener('error', onError);
           clearTimeout(timer);
-          resolve();
-        };
-        const onSeeked = () => {
-          if (videoEl.requestVideoFrameCallback) {
-            videoEl.requestVideoFrameCallback(() => finish());
-          } else {
-            requestAnimationFrame(() => finish());
+          if (frameCallbackId !== null && videoEl.cancelVideoFrameCallback) {
+            try { videoEl.cancelVideoFrameCallback(frameCallbackId); } catch (_) {}
           }
         };
-        const timer = setTimeout(finish, 900);
-        videoEl.addEventListener('seeked', onSeeked);
+        const finish = () => {
+          if (done) return;
+          if (!closeEnough() || videoEl.readyState < 2) {
+            fail(new Error(`Frame tidak siap pada ${clamped.toFixed(3)} detik`));
+            return;
+          }
+          done = true;
+          cleanup();
+          resolve();
+        };
+        const fail = (err) => {
+          if (done) return;
+          done = true;
+          cleanup();
+          reject(err);
+        };
+        const onError = () => fail(new Error('Gagal membaca frame video saat seek'));
+        const onSeeked = () => {
+          if (videoEl.requestVideoFrameCallback) {
+            frameCallbackId = videoEl.requestVideoFrameCallback((now, meta) => {
+              if (meta && Number.isFinite(meta.mediaTime) && Math.abs(meta.mediaTime - clamped) > 0.12) {
+                fail(new Error('Browser mengirim frame yang tidak sesuai timestamp'));
+                return;
+              }
+              finish();
+            });
+          } else {
+            requestAnimationFrame(() => requestAnimationFrame(finish));
+          }
+        };
+        const timer = setTimeout(() => fail(new Error('Timeout saat menunggu frame video (10 detik)')), 10000);
+        videoEl.addEventListener('seeked', onSeeked, { once: true });
+        videoEl.addEventListener('error', onError, { once: true });
         try {
           videoEl.currentTime = clamped;
-        } catch (e) {
-          finish();
+        } catch (err) {
+          fail(err);
         }
       });
     }
