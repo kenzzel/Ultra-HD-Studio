@@ -2265,19 +2265,64 @@
         const useStab = Boolean(itemObj.useStabilizer);
         const useWm = Boolean(itemObj.useWatermark);
 
+        // Siapkan decoder sebelum memasang URL agar event error/metadata tidak terlewat.
+        // URL dibuat dari File lokal (blob:), jadi CORS tidak diperlukan dan pada
+        // beberapa Chromium Android atribut crossorigin justru memicu kegagalan load.
         hiddenSourceVideo.pause();
-        hiddenSourceVideo.removeAttribute('src');
-        hiddenSourceVideo.load();
+        hiddenSourceVideo.onloadedmetadata = null;
+        hiddenSourceVideo.onloadeddata = null;
+        hiddenSourceVideo.onerror = null;
+        hiddenSourceVideo.removeAttribute('crossorigin');
+        hiddenSourceVideo.preload = 'auto';
         hiddenSourceVideo.muted = true;
         hiddenSourceVideo.playsInline = true;
-        hiddenSourceVideo.src = sourceUrl;
+        hiddenSourceVideo.setAttribute('playsinline', '');
+        hiddenSourceVideo.removeAttribute('src');
+        hiddenSourceVideo.load();
 
-        hiddenSourceVideo.onerror = () => reject(new Error('Gagal membaca file video sumber'));
+        let sourceLoadSettled = false;
+        const sourceLoadTimer = setTimeout(() => {
+          if (sourceLoadSettled) return;
+          sourceLoadSettled = true;
+          const mediaErr = hiddenSourceVideo.error;
+          reject(new Error(`Timeout membaca video sumber (readyState ${hiddenSourceVideo.readyState}, networkState ${hiddenSourceVideo.networkState}${mediaErr ? `, mediaError ${mediaErr.code}` : ''})`));
+        }, 20000);
+        const settleSourceLoad = () => {
+          if (sourceLoadSettled) return;
+          sourceLoadSettled = true;
+          clearTimeout(sourceLoadTimer);
+        };
+        hiddenSourceVideo.onerror = () => {
+          const mediaErr = hiddenSourceVideo.error;
+          settleSourceLoad();
+          reject(new Error(`Gagal membaca file video sumber (MediaError ${mediaErr ? mediaErr.code : 'unknown'}; readyState ${hiddenSourceVideo.readyState}; networkState ${hiddenSourceVideo.networkState})`));
+        };
         hiddenSourceVideo.onloadedmetadata = async () => {
+          settleSourceLoad();
           hiddenSourceVideo.onloadedmetadata = null;
           let audioHandle = null;
 
           try {
+            // Pastikan decoder sudah memiliki data frame, bukan hanya metadata.
+            if (hiddenSourceVideo.readyState < 2) {
+              await new Promise((resolveFrame, rejectFrame) => {
+                const frameTimer = setTimeout(() => {
+                  cleanupFrameWait();
+                  rejectFrame(new Error(`Decoder tidak menyediakan frame awal (readyState ${hiddenSourceVideo.readyState})`));
+                }, 15000);
+                const onFrameReady = () => { cleanupFrameWait(); resolveFrame(); };
+                const onFrameError = () => { cleanupFrameWait(); rejectFrame(new Error('Decoder gagal menyiapkan frame awal')); };
+                function cleanupFrameWait() {
+                  clearTimeout(frameTimer);
+                  hiddenSourceVideo.removeEventListener('loadeddata', onFrameReady);
+                  hiddenSourceVideo.removeEventListener('canplay', onFrameReady);
+                  hiddenSourceVideo.removeEventListener('error', onFrameError);
+                }
+                hiddenSourceVideo.addEventListener('loadeddata', onFrameReady, { once: true });
+                hiddenSourceVideo.addEventListener('canplay', onFrameReady, { once: true });
+                hiddenSourceVideo.addEventListener('error', onFrameError, { once: true });
+              });
+            }
             const metaDur = hiddenSourceVideo.duration;
             const totalDur = (Number.isFinite(metaDur) && metaDur > 0) ? metaDur : (clipDurSec || 10);
             const effectiveStart = Math.max(0, Math.min(totalDur - 0.25, startSec));
@@ -2418,6 +2463,9 @@
             reject(err);
           }
         };
+        // Assign only after handlers are installed (important on fast local blob URLs).
+        hiddenSourceVideo.src = sourceUrl;
+        hiddenSourceVideo.load();
       });
     }
 
