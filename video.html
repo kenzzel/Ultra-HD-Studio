@@ -1789,30 +1789,37 @@
 
     function seekVideoToExactTime(videoEl, targetSec) {
       return new Promise((resolve, reject) => {
-        const maxTime = Number.isFinite(videoEl.duration) ? Math.max(0, videoEl.duration - 0.01) : targetSec;
+        const maxTime = Number.isFinite(videoEl.duration)
+          ? Math.max(0, videoEl.duration - 0.025)
+          : targetSec;
         const clamped = Math.max(0, Math.min(maxTime, targetSec));
-        const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= 0.06;
+        const tolerance = 0.12;
+        const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= tolerance;
+
+        // Fast path: the requested frame is already decoded and ready.
         if (closeEnough() && videoEl.readyState >= 2 && !videoEl.seeking) {
           resolve();
           return;
         }
 
         let done = false;
-        let seeked = false;
-        let frameCallbackId = null;
-        let fallbackTimer = null;
+        let pollId = null;
+        let timeoutId = null;
+        let rafId = null;
+        const startedAt = performance.now();
+
         const cleanup = () => {
-          videoEl.removeEventListener('seeked', onSeeked);
+          videoEl.removeEventListener('seeked', checkReady);
+          videoEl.removeEventListener('loadeddata', checkReady);
+          videoEl.removeEventListener('canplay', checkReady);
+          videoEl.removeEventListener('timeupdate', checkReady);
           videoEl.removeEventListener('error', onError);
-          clearTimeout(timer);
-          clearTimeout(fallbackTimer);
-          if (frameCallbackId !== null && videoEl.cancelVideoFrameCallback) {
-            try { videoEl.cancelVideoFrameCallback(frameCallbackId); } catch (_) {}
-          }
+          if (pollId !== null) clearInterval(pollId);
+          if (timeoutId !== null) clearTimeout(timeoutId);
+          if (rafId !== null) cancelAnimationFrame(rafId);
         };
-        const finishIfReady = () => {
-          if (done || !seeked) return;
-          if (videoEl.readyState < 2 || videoEl.seeking || !closeEnough()) return;
+        const finish = () => {
+          if (done) return;
           done = true;
           cleanup();
           resolve();
@@ -1823,37 +1830,46 @@
           cleanup();
           reject(err);
         };
-        const onError = () => fail(new Error('Gagal membaca frame video saat seek'));
-        const onSeeked = () => {
-          seeked = true;
-          // Android Chromium can omit requestVideoFrameCallback for a paused video
-          // after a seek. Treat seeked + HAVE_CURRENT_DATA as a valid decoded frame,
-          // then verify again on the next paint instead of waiting indefinitely.
-          requestAnimationFrame(() => requestAnimationFrame(finishIfReady));
-          if (videoEl.requestVideoFrameCallback) {
-            try {
-              frameCallbackId = videoEl.requestVideoFrameCallback((now, meta) => {
-                if (meta && Number.isFinite(meta.mediaTime) && Math.abs(meta.mediaTime - clamped) > 0.15) {
-                  // Some mobile decoders report the adjacent keyframe timestamp;
-                  // currentTime and readyState remain the primary seek checks.
-                }
-                finishIfReady();
-              });
-            } catch (_) {}
+        const checkReady = () => {
+          if (done) return;
+          // Do not require a `seeked` event: some Android Chromium decoders
+          // update currentTime/readyState correctly but omit that event.
+          if (!videoEl.seeking && videoEl.readyState >= 2 && closeEnough()) {
+            finish();
+            return;
           }
-          fallbackTimer = setTimeout(finishIfReady, 350);
+          // A few decoders report HAVE_CURRENT_DATA just after the seek event.
+          if (performance.now() - startedAt > 1200 &&
+              !videoEl.seeking && videoEl.readyState >= 2 &&
+              Math.abs((videoEl.currentTime || 0) - clamped) <= 0.25) {
+            finish();
+          }
         };
-        const timer = setTimeout(() => fail(new Error('Timeout saat menunggu frame video (10 detik). Periksa codec atau decoder browser.')), 10000);
-        videoEl.addEventListener('seeked', onSeeked, { once: true });
+        const onError = () => fail(new Error('Gagal membaca frame video. Coba video MP4 H.264 atau WebM VP9.'));
+
+        videoEl.addEventListener('seeked', checkReady);
+        videoEl.addEventListener('loadeddata', checkReady);
+        videoEl.addEventListener('canplay', checkReady);
+        videoEl.addEventListener('timeupdate', checkReady);
         videoEl.addEventListener('error', onError, { once: true });
+
+        // Polling fallback is more reliable than waiting only for seeked or
+        // requestVideoFrameCallback on paused Android devices.
+        pollId = setInterval(checkReady, 60);
+        const rafCheck = () => {
+          checkReady();
+          if (!done) rafId = requestAnimationFrame(rafCheck);
+        };
+        rafId = requestAnimationFrame(rafCheck);
+        timeoutId = setTimeout(() => {
+          const state = `readyState=${videoEl.readyState}, seeking=${videoEl.seeking}, currentTime=${Number(videoEl.currentTime || 0).toFixed(2)}s`;
+          fail(new Error(`Decoder terlalu lama menyiapkan frame (${Math.round((performance.now() - startedAt) / 1000)} detik). ${state}. Coba turunkan target resolusi atau gunakan video H.264.`));
+        }, 25000);
+
         try {
           videoEl.currentTime = clamped;
-          // Seeking to the already-current timestamp may not emit `seeked`.
-          if (!videoEl.seeking && closeEnough() && videoEl.readyState >= 2) {
-            seeked = true;
-            requestAnimationFrame(() => requestAnimationFrame(finishIfReady));
-            fallbackTimer = setTimeout(finishIfReady, 350);
-          }
+          // Some browsers don't dispatch an event when seeking to the same frame.
+          checkReady();
         } catch (err) {
           fail(err);
         }
