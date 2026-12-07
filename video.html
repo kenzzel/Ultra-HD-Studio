@@ -452,7 +452,7 @@
 
     <div class="video-empty-state" id="videoEmptyState">
       <h3 id="emptyTitle">Belum Ada Video Dipilih</h3>
-      <p id="emptyDesc">Pilih 1 atau beberapa video sekaligus (<strong>Batch Queue</strong>). Dilengkapi <strong>4-Pass GPU Super-Resolution</strong>, <strong>Gimbal Stabilizer</strong>, dan <strong>Color Grading</strong>.</p>
+      <p id="emptyDesc">Pilih 1 atau beberapa video sekaligus (<strong>Batch Queue</strong>). Dilengkapi <strong>Resize HD Standar</strong>, <strong>Gimbal Stabilizer</strong>, dan <strong>Color Grading</strong>.</p>
     </div>
 
     <div class="queue-bar-wrap hidden" id="queueBarWrap">
@@ -566,15 +566,15 @@
             </button>
             <button class="res-card-btn active" data-res="1080p" type="button">
               <span class="res-state-badge">1 TOKEN</span>
-              <span class="res-title">1080p</span><span class="res-tag">FHD</span><span class="res-fps-sub">4-Pass GPU</span>
+              <span class="res-title">1080p</span><span class="res-tag">FHD</span><span class="res-fps-sub">Resize Standar</span>
             </button>
             <button class="res-card-btn" data-res="2k" type="button">
               <span class="res-state-badge">3 TOKEN</span>
-              <span class="res-title">2K</span><span class="res-tag">QHD</span><span class="res-fps-sub">Lanczos+DeBlur</span>
+              <span class="res-title">2K</span><span class="res-tag">QHD</span><span class="res-fps-sub">Resize Halus</span>
             </button>
             <button class="res-card-btn" data-res="4k" type="button">
               <span class="res-state-badge">4 TOKEN</span>
-              <span class="res-title">4K</span><span class="res-tag">UHD</span><span class="res-fps-sub">Ultra Master</span>
+              <span class="res-title">4K</span><span class="res-tag">UHD</span><span class="res-fps-sub">Resize UHD</span>
             </button>
           </div>
 
@@ -637,7 +637,7 @@
         tokenCost: 0,
         targetLong: 1280, targetShort: 720,
         temporalWeight: 0.28, denoiseStrength: 0.65,
-        sharpAmount: 1.75, microDetail: 0.95, clarityBoost: 0.16,
+        sharpAmount: 0.48, microDetail: 1.15, clarityBoost: 0.20,
         bitrate: 12000000, subIterations: 1
       },
       '1080p': {
@@ -645,7 +645,7 @@
         tokenCost: 1,
         targetLong: 1920, targetShort: 1080,
         temporalWeight: 0.34, denoiseStrength: 0.80,
-        sharpAmount: 2.15, microDetail: 1.25, clarityBoost: 0.20,
+        sharpAmount: 0.58, microDetail: 1.45, clarityBoost: 0.25,
         bitrate: 20000000, subIterations: 1
       },
       '2k': {
@@ -653,7 +653,7 @@
         tokenCost: 3,
         targetLong: 2560, targetShort: 1440,
         temporalWeight: 0.38, denoiseStrength: 0.92,
-        sharpAmount: 2.55, microDetail: 1.55, clarityBoost: 0.24,
+        sharpAmount: 0.68, microDetail: 1.75, clarityBoost: 0.30,
         bitrate: 32000000, subIterations: 2
       },
       '4k': {
@@ -661,7 +661,7 @@
         tokenCost: 4,
         targetLong: 3840, targetShort: 2160,
         temporalWeight: 0.42, denoiseStrength: 1.05,
-        sharpAmount: 2.95, microDetail: 1.85, clarityBoost: 0.28,
+        sharpAmount: 0.78, microDetail: 2.05, clarityBoost: 0.35,
         bitrate: 48000000, subIterations: 3
       }
     };
@@ -979,355 +979,91 @@
       return webmBlob;
     }
 
+    // Advanced deterministic NON-AI image pipeline.
+    // Uses staged high-quality resampling and restrained local finishing; it never
+    // invents detail, calls a model, or sends frames to a remote service.
     const masterGpuEngine = (() => {
-      const glT = glTemporalCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
-      const gl1 = glDenoiseCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
-      const gl2 = glUpscaleCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
-      const gl3 = glMasterCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
-      if (!gl3) return null;
-
-      const vsSource = `
-        attribute vec2 aPos;
-        varying vec2 vUv;
-        void main() {
-          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
-          gl_Position = vec4(aPos, 0.0, 1.0);
-        }
-      `;
-
-      const fsTemporalSource = `
-        precision highp float;
-        varying vec2 vUv;
-        uniform sampler2D uCurr;
-        uniform sampler2D uPrev;
-        uniform float uWeight;
-        uniform float uHasPrev;
-
-        void main() {
-          vec3 curr = texture2D(uCurr, vUv).rgb;
-          if (uHasPrev < 0.5) {
-            gl_FragColor = vec4(curr, 1.0);
-            return;
-          }
-          vec3 prev = texture2D(uPrev, vUv).rgb;
-          float motion = length(curr - prev);
-          float staticConfidence = exp(-motion * motion * 95.0);
-          float blend = uWeight * staticConfidence;
-          gl_FragColor = vec4(mix(curr, prev, blend), 1.0);
-        }
-      `;
-
-      const fsBilateralSource = `
-        precision highp float;
-        varying vec2 vUv;
-        uniform sampler2D uTex;
-        uniform vec2 uTexel;
-        uniform float uDenoise;
-
-        void main() {
-          vec3 c = texture2D(uTex, vUv).rgb;
-          vec3 sum = c * 2.0;
-          float wSum = 2.0;
-
-          for (int y = -2; y <= 2; y++) {
-            for (int x = -2; x <= 2; x++) {
-              if (x == 0 && y == 0) continue;
-              vec2 off = vec2(float(x), float(y)) * uTexel;
-              vec3 s = texture2D(uTex, vUv + off).rgb;
-              float colorDiff = length(s - c);
-              float spatialDist = length(vec2(float(x), float(y)));
-              float w = exp(-colorDiff * colorDiff * 36.0) * exp(-spatialDist * 0.55) * uDenoise;
-              sum += s * w;
-              wSum += w;
-            }
-          }
-          vec3 clean = sum / wSum;
-          vec3 edgeRestore = clamp(c + (c - clean) * 0.72, 0.0, 1.0);
-          gl_FragColor = vec4(mix(clean, edgeRestore, 0.58), 1.0);
-        }
-      `;
-
-      const fsLanczosSource = `
-        precision highp float;
-        varying vec2 vUv;
-        uniform sampler2D uTex;
-        uniform vec2 uSrcSize;
-        uniform vec2 uSrcTexel;
-
-        float lanczos2(float x) {
-          x = abs(x);
-          if (x < 0.0001) return 1.0;
-          if (x >= 2.0) return 0.0;
-          float piX = 3.14159265 * x;
-          return (sin(piX) / piX) * (sin(piX * 0.5) / (piX * 0.5));
-        }
-
-        void main() {
-          vec2 pos = vUv * uSrcSize - 0.5;
-          vec2 base = floor(pos);
-          vec2 f = pos - base;
-
-          vec3 colorSum = vec3(0.0);
-          float weightSum = 0.0;
-
-          for (int j = -1; j <= 2; j++) {
-            float wy = lanczos2(float(j) - f.y);
-            for (int i = -1; i <= 2; i++) {
-              float wx = lanczos2(float(i) - f.x);
-              float w = wx * wy;
-              vec2 sampleUv = (base + vec2(float(i), float(j)) + 0.5) * uSrcTexel;
-              colorSum += texture2D(uTex, sampleUv).rgb * w;
-              weightSum += w;
-            }
-          }
-          gl_FragColor = vec4(clamp(colorSum / max(weightSum, 0.0001), 0.0, 1.0), 1.0);
-        }
-      `;
-
-      const fsMasterSharpenSource = `
-        precision highp float;
-        varying vec2 vUv;
-        uniform sampler2D uTex;
-        uniform vec2 uTexel;
-        uniform float uSharpness;
-        uniform float uMicroDetail;
-        uniform float uClarity;
-        uniform float uRadius;
-        uniform float uContrast;
-        uniform float uSaturation;
-        uniform float uSkinSmooth;
-        uniform float uAnimeBoost;
-        uniform float uApplyGrade;
-
-        void main() {
-          vec2 s1 = uTexel * uRadius;
-          vec2 s2 = uTexel * (uRadius * 2.1);
-          vec2 s3 = uTexel * (uRadius * 3.6);
-
-          vec3 c  = texture2D(uTex, vUv).rgb;
-          vec3 n  = texture2D(uTex, vUv + vec2(0.0, -s1.y)).rgb;
-          vec3 s  = texture2D(uTex, vUv + vec2(0.0,  s1.y)).rgb;
-          vec3 w  = texture2D(uTex, vUv + vec2(-s1.x, 0.0)).rgb;
-          vec3 e  = texture2D(uTex, vUv + vec2( s1.x, 0.0)).rgb;
-
-          vec3 nw = texture2D(uTex, vUv + vec2(-s2.x, -s2.y)).rgb;
-          vec3 ne = texture2D(uTex, vUv + vec2( s2.x, -s2.y)).rgb;
-          vec3 sw = texture2D(uTex, vUv + vec2(-s2.x,  s2.y)).rgb;
-          vec3 se = texture2D(uTex, vUv + vec2( s2.x,  s2.y)).rgb;
-
-          vec3 wN = texture2D(uTex, vUv + vec2(0.0, -s3.y)).rgb;
-          vec3 wS = texture2D(uTex, vUv + vec2(0.0,  s3.y)).rgb;
-          vec3 wW = texture2D(uTex, vUv + vec2(-s3.x, 0.0)).rgb;
-          vec3 wE = texture2D(uTex, vUv + vec2( s3.x, 0.0)).rgb;
-
-          vec3 fineBlur = (n + s + w + e) * 0.25;
-          vec3 fineFreq = c - fineBlur;
-
-          vec3 edgeBlur = (n + s + w + e) * 0.16 + (nw + ne + sw + se) * 0.09;
-          vec3 edgeFreq = c - edgeBlur;
-
-          vec3 wideBlur = (wN + wS + wW + wE) * 0.15 + edgeBlur * 0.40;
-          vec3 clarityFreq = c - wideBlur;
-
-          vec3 localMin = min(c, min(min(n, s), min(w, e)));
-          vec3 localMax = max(c, max(max(n, s), max(w, e)));
-
-          float edgeStrength = length(edgeFreq);
-
-          float smoothMask = clamp(1.0 - edgeStrength * 6.5, 0.0, 1.0);
-          vec3 baseCol = mix(c, edgeBlur, uSkinSmooth * smoothMask * 0.65);
-
-          float adaptiveEdge = uSharpness * clamp(1.35 - edgeStrength * 1.2, 0.58, 1.35);
-          float adaptiveMicro = uMicroDetail * clamp(1.2 - edgeStrength * 1.5, 0.48, 1.2) * (1.0 - uSkinSmooth * 0.55);
-
-          vec3 rawHd = baseCol
-            + edgeFreq * adaptiveEdge
-            + fineFreq * adaptiveMicro
-            + clarityFreq * uClarity;
-
-          if (uAnimeBoost > 0.01) {
-            float luma = dot(c, vec3(0.299, 0.587, 0.114));
-            float darkLine = clamp((0.38 - luma) * edgeStrength * 8.0, 0.0, 0.35) * uAnimeBoost;
-            rawHd -= vec3(darkLine);
-          }
-
-          vec3 softClamped = clamp(rawHd, localMin - 0.08, localMax + 0.08);
-          vec3 col = mix(rawHd, softClamped, 0.55);
-
-          if (uApplyGrade > 0.5) {
-            col = (col - 0.5) * uContrast + 0.5;
-            float gray = dot(col, vec3(0.299, 0.587, 0.114));
-            col = mix(vec3(gray), col, uSaturation);
-          }
-
-          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-        }
-      `;
-
-      function createTexture(gl) {
-        const tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        return tex;
-      }
-
-      function buildStage(gl, fsSrc) {
-        if (!gl) return null;
-        const compile = (type, src) => {
-          const sh = gl.createShader(type);
-          gl.shaderSource(sh, src);
-          gl.compileShader(sh);
-          return sh;
-        };
-        const prog = gl.createProgram();
-        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
-        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
-        gl.linkProgram(prog);
-        gl.useProgram(prog);
-
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-        const aPos = gl.getAttribLocation(prog, 'aPos');
-        gl.enableVertexAttribArray(aPos);
-        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-        return { gl, prog, tex0: createTexture(gl), tex1: createTexture(gl) };
-      }
-
-      const stgT = buildStage(glT, fsTemporalSource);
-      const stg1 = buildStage(gl1, fsBilateralSource);
-      const stg2 = buildStage(gl2, fsLanczosSource);
-      const stg3 = buildStage(gl3, fsMasterSharpenSource);
-
-      const uT_curr = stgT ? glT.getUniformLocation(stgT.prog, 'uCurr') : null;
-      const uT_prev = stgT ? glT.getUniformLocation(stgT.prog, 'uPrev') : null;
-      const uT_weight = stgT ? glT.getUniformLocation(stgT.prog, 'uWeight') : null;
-      const uT_hasPrev = stgT ? glT.getUniformLocation(stgT.prog, 'uHasPrev') : null;
-
-      const u1_texel = stg1 ? gl1.getUniformLocation(stg1.prog, 'uTexel') : null;
-      const u1_denoise = stg1 ? gl1.getUniformLocation(stg1.prog, 'uDenoise') : null;
-
-      const u2_srcSize = stg2 ? gl2.getUniformLocation(stg2.prog, 'uSrcSize') : null;
-      const u2_srcTexel = stg2 ? gl2.getUniformLocation(stg2.prog, 'uSrcTexel') : null;
-
-      const u3_texel = gl3.getUniformLocation(stg3.prog, 'uTexel');
-      const u3_sharp = gl3.getUniformLocation(stg3.prog, 'uSharpness');
-      const u3_micro = gl3.getUniformLocation(stg3.prog, 'uMicroDetail');
-      const u3_clarity = gl3.getUniformLocation(stg3.prog, 'uClarity');
-      const u3_radius = gl3.getUniformLocation(stg3.prog, 'uRadius');
-      const u3_contrast = gl3.getUniformLocation(stg3.prog, 'uContrast');
-      const u3_saturation = gl3.getUniformLocation(stg3.prog, 'uSaturation');
-      const u3_skinSmooth = gl3.getUniformLocation(stg3.prog, 'uSkinSmooth');
-      const u3_animeBoost = gl3.getUniformLocation(stg3.prog, 'uAnimeBoost');
-      const u3_applyGrade = gl3.getUniformLocation(stg3.prog, 'uApplyGrade');
-
-      let hasPrevFrame = false;
-
+      const ctx = glMasterCanvas.getContext('2d', { alpha: false, desynchronized: true });
+      if (!ctx) return null;
+      let passA = document.createElement('canvas');
+      let passB = document.createElement('canvas');
+      const detailCanvas = document.createElement('canvas');
+      const detailCtx = detailCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
+      const get2d = (canvas) => canvas.getContext('2d', { alpha: false, desynchronized: true });
+      const ctxA = get2d(passA);
+      const ctxB = get2d(passB);
+      const resizeCanvas = (canvas, context, w, h) => {
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+      };
       return {
-        resetSequence() {
-          hasPrevFrame = false;
-        },
+        resetSequence() {},
         renderMasterFrame(videoEl, srcW, srcH, outW, outH, preset, sharpAmount, styleObj) {
-          let currentSurface = videoEl;
+          if (!videoEl || !srcW || !srcH || !outW || !outH || videoEl.readyState < 2) {
+            throw new Error('Frame sumber belum siap atau ukuran video tidak valid.');
+          }
+          resizeCanvas(glMasterCanvas, ctx, outW, outH);
+          const style = styleObj || STYLE_PRESETS.natural;
+          const contrast = Number.isFinite(style.contrast) ? style.contrast : 1;
+          const saturation = Number.isFinite(style.saturation) ? style.saturation : 1;
+          const grade = `contrast(${Math.max(0.92, Math.min(1.10, contrast))}) saturate(${Math.max(0.88, Math.min(1.12, saturation))})`;
 
-          if (stgT && srcW > 0 && srcH > 0) {
-            if (glTemporalCanvas.width !== srcW || glTemporalCanvas.height !== srcH) {
-              glTemporalCanvas.width = srcW;
-              glTemporalCanvas.height = srcH;
-              glT.viewport(0, 0, srcW, srcH);
-              hasPrevFrame = false;
-            }
-            glT.useProgram(stgT.prog);
-
-            glT.activeTexture(glT.TEXTURE0);
-            glT.bindTexture(glT.TEXTURE_2D, stgT.tex0);
-            glT.texImage2D(glT.TEXTURE_2D, 0, glT.RGBA, glT.RGBA, glT.UNSIGNED_BYTE, videoEl);
-            glT.uniform1i(uT_curr, 0);
-
-            glT.activeTexture(glT.TEXTURE1);
-            glT.bindTexture(glT.TEXTURE_2D, stgT.tex1);
-            glT.uniform1i(uT_prev, 1);
-
-            glT.uniform1f(uT_weight, preset.temporalWeight);
-            glT.uniform1f(uT_hasPrev, hasPrevFrame ? 1.0 : 0.0);
-            glT.drawArrays(glT.TRIANGLE_STRIP, 0, 4);
-
-            glT.activeTexture(glT.TEXTURE1);
-            glT.bindTexture(glT.TEXTURE_2D, stgT.tex1);
-            glT.copyTexImage2D(glT.TEXTURE_2D, 0, glT.RGBA, 0, 0, srcW, srcH, 0);
-            hasPrevFrame = true;
-
-            currentSurface = glTemporalCanvas;
+          // For large downscales, reduce in bounded stages to retain more edge
+          // information than a single extreme browser resize.
+          let current = videoEl;
+          let cw = srcW;
+          let ch = srcH;
+          let useA = true;
+          while (cw / outW > 2.05 || ch / outH > 2.05) {
+            const nw = Math.max(outW, Math.ceil(cw / 2));
+            const nh = Math.max(outH, Math.ceil(ch / 2));
+            const targetCanvas = useA ? passA : passB;
+            const targetCtx = useA ? ctxA : ctxB;
+            resizeCanvas(targetCanvas, targetCtx, nw, nh);
+            targetCtx.clearRect(0, 0, nw, nh);
+            targetCtx.drawImage(current, 0, 0, cw, ch, 0, 0, nw, nh);
+            current = targetCanvas;
+            cw = nw; ch = nh; useA = !useA;
           }
 
-          if (stg1 && srcW > 0 && srcH > 0) {
-            if (glDenoiseCanvas.width !== srcW || glDenoiseCanvas.height !== srcH) {
-              glDenoiseCanvas.width = srcW;
-              glDenoiseCanvas.height = srcH;
-              gl1.viewport(0, 0, srcW, srcH);
-            }
-            gl1.useProgram(stg1.prog);
-            gl1.bindTexture(gl1.TEXTURE_2D, stg1.tex0);
-            gl1.texImage2D(gl1.TEXTURE_2D, 0, gl1.RGBA, gl1.RGBA, gl1.UNSIGNED_BYTE, currentSurface);
-            gl1.uniform2f(u1_texel, 1.0 / srcW, 1.0 / srcH);
-            gl1.uniform1f(u1_denoise, preset.denoiseStrength);
-            gl1.drawArrays(gl1.TRIANGLE_STRIP, 0, 4);
-            currentSurface = glDenoiseCanvas;
+          ctx.save();
+          ctx.clearRect(0, 0, outW, outH);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.filter = grade;
+          ctx.drawImage(current, 0, 0, cw, ch, 0, 0, outW, outH);
+          ctx.restore();
+
+          // Stronger non-AI edge sharpening: build a high-pass layer from
+          // the difference between the image and a softly blurred copy, then
+          // blend it back in both light and dark directions. This is a real
+          // spatial sharpening pass (not a contrast-only/self-overlay trick).
+          // Amount is deliberately capped to reduce halos and amplified noise.
+          const detail = Math.max(0, Math.min(0.82, Number(sharpAmount) || 0));
+          if (detail > 0.005 && detailCtx) {
+            if (detailCanvas.width !== outW) detailCanvas.width = outW;
+            if (detailCanvas.height !== outH) detailCanvas.height = outH;
+            detailCtx.save();
+            detailCtx.clearRect(0, 0, outW, outH);
+            detailCtx.filter = 'blur(1.15px)';
+            detailCtx.drawImage(glMasterCanvas, 0, 0, outW, outH);
+            detailCtx.filter = 'none';
+            detailCtx.globalCompositeOperation = 'difference';
+            detailCtx.drawImage(glMasterCanvas, 0, 0, outW, outH);
+            detailCtx.restore();
+
+            // Brighten edge transitions, then reinforce their darker side.
+            ctx.save();
+            ctx.globalAlpha = Math.min(0.72, detail * 0.78);
+            ctx.globalCompositeOperation = 'screen';
+            ctx.drawImage(detailCanvas, 0, 0, outW, outH);
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.globalAlpha = Math.min(0.42, detail * 0.46);
+            ctx.drawImage(detailCanvas, 0, 0, outW, outH);
+            ctx.restore();
           }
-
-          if (stg2 && outW > 0 && outH > 0) {
-            if (glUpscaleCanvas.width !== outW || glUpscaleCanvas.height !== outH) {
-              glUpscaleCanvas.width = outW;
-              glUpscaleCanvas.height = outH;
-              gl2.viewport(0, 0, outW, outH);
-            }
-            gl2.useProgram(stg2.prog);
-            gl2.bindTexture(gl2.TEXTURE_2D, stg2.tex0);
-            gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, gl2.RGBA, gl2.UNSIGNED_BYTE, currentSurface);
-            gl2.uniform2f(u2_srcSize, srcW, srcH);
-            gl2.uniform2f(u2_srcTexel, 1.0 / srcW, 1.0 / srcH);
-            gl2.drawArrays(gl2.TRIANGLE_STRIP, 0, 4);
-            currentSurface = glUpscaleCanvas;
-          }
-
-          if (glMasterCanvas.width !== outW || glMasterCanvas.height !== outH) {
-            glMasterCanvas.width = outW;
-            glMasterCanvas.height = outH;
-            gl3.viewport(0, 0, outW, outH);
-          }
-
-          const passes = preset.subIterations || 1;
-          const perPassSharp = sharpAmount / Math.pow(passes, 0.55);
-          const perPassMicro = preset.microDetail / Math.pow(passes, 0.55);
-          const perPassClarity = preset.clarityBoost / passes;
-          const st = styleObj || STYLE_PRESETS.natural;
-
-          for (let p = 0; p < passes; p++) {
-            gl3.useProgram(stg3.prog);
-            gl3.bindTexture(gl3.TEXTURE_2D, stg3.tex0);
-            gl3.texImage2D(gl3.TEXTURE_2D, 0, gl3.RGBA, gl3.RGBA, gl3.UNSIGNED_BYTE, p === 0 ? currentSurface : glMasterCanvas);
-
-            const scaleRatio = Math.max(1, outW / Math.max(1, srcW));
-            const radius = Math.min(2.6, Math.max(1.1, scaleRatio * 0.95));
-
-            gl3.uniform2f(u3_texel, 1.0 / outW, 1.0 / outH);
-            gl3.uniform1f(u3_sharp, perPassSharp);
-            gl3.uniform1f(u3_micro, perPassMicro);
-            gl3.uniform1f(u3_clarity, perPassClarity);
-            gl3.uniform1f(u3_radius, radius);
-            gl3.uniform1f(u3_contrast, st.contrast);
-            gl3.uniform1f(u3_saturation, st.saturation);
-            gl3.uniform1f(u3_skinSmooth, p === 0 ? st.skinSmooth : 0.0);
-            gl3.uniform1f(u3_animeBoost, p === passes - 1 ? st.animeBoost : 0.0);
-            gl3.uniform1f(u3_applyGrade, p === passes - 1 ? 1.0 : 0.0);
-            gl3.drawArrays(gl3.TRIANGLE_STRIP, 0, 4);
-          }
-
-          gl3.finish();
           return glMasterCanvas;
         }
       };
@@ -1572,73 +1308,8 @@
       syncVideoTokenUI();
     }
 
-    async function callVercelAI(payload) {
-      let k = (globalConfig.apiKey || '').trim();
-      if (k.startsWith('Ht-')) k = 'ht-' + k.slice(3);
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: k, payload })
-      });
-      const rawText = await res.text();
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return JSON.parse(rawText);
-    }
-
-    function captureSampleFrameDataUrl(videoEl) {
-      try {
-        const vw = videoEl.videoWidth || 640;
-        const vh = videoEl.videoHeight || 360;
-        const scale = Math.min(1, 512 / Math.max(vw, vh));
-        const sw = Math.max(64, Math.round(vw * scale));
-        const sh = Math.max(64, Math.round(vh * scale));
-        const tempC = document.createElement('canvas');
-        tempC.width = sw;
-        tempC.height = sh;
-        const tCtx = tempC.getContext('2d');
-        tCtx.drawImage(videoEl, 0, 0, sw, sh);
-        return tempC.toDataURL('image/jpeg', 0.85);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function analyzeVideoBlurWithAI(videoEl, fromShort, targetLabel, baseSharpAmount) {
-      const fallback = {
-        sharpAmount: baseSharpAmount,
-        diagnosis: '4-Pass Lanczos + Temporal De-Blur aktif'
-      };
-
-      try {
-        const frameDataUrl = captureSampleFrameDataUrl(videoEl);
-        const promptText = `Analisa tingkat blur dan noise pada frame video (${fromShort} → ${targetLabel}) ini. Tentukan kekuatan penajaman tepi (sharpAmount antara 1.65 sampai 3.10) untuk menghilangkan buram hingga jernih sempurna tanpa halo. Balas HANYA JSON: {"sharpAmount": 2.4, "diagnosis": "ringkasan 5 kata"}`;
-
-        const userContent = frameDataUrl
-          ? [
-              { type: 'text', text: promptText },
-              { type: 'image_url', image_url: { url: frameDataUrl } }
-            ]
-          : promptText;
-
-        const data = await callVercelAI({
-          model: globalConfig.model,
-          messages: [{ role: 'user', content: userContent }],
-          max_tokens: 100
-        });
-
-        const rawReply = data.choices?.[0]?.message?.content || '';
-        const match = rawReply.match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          return {
-            sharpAmount: Math.max(1.55, Math.min(3.15, Number(parsed.sharpAmount) || baseSharpAmount)),
-            diagnosis: String(parsed.diagnosis || '4-Pass Master De-Blur presisi').slice(0, 50)
-          };
-        }
-      } catch (e) {}
-
-      return fallback;
-    }
+    // HD-in Auto intentionally uses local standard processing only.
+    // AI request and remote frame-analysis helpers have been removed.
 
     function syncPlayStopButtonUI() {
       if (stageVideoPlayer.paused || stageVideoPlayer.ended) {
@@ -2483,16 +2154,13 @@
       }
 
       const fromShort = item.origInfo ? item.origInfo.shortName : 'Asli';
-      loadingHeadlineText.textContent = `${batchLabel}MASTER RENDER ${preset.label} ${preset.tag} (${styleObj.label})`;
-      loadingStagePill.textContent = `${batchLabel}TAHAP 1 / 4 • ANALISA AI & KALIBRASI SHADER`;
-      loadingEtaBadge.textContent = 'Estimasi waktu: sedang menganalisa kepadatan frame...';
-      loadingSubtext.textContent = 'Menjaga layar tetap aktif selama proses kualitas maksimal...';
-      setVideoProgress(2);
-
-      const aiParams = await analyzeVideoBlurWithAI(stageVideoPlayer, fromShort, preset.label, preset.sharpAmount);
+      loadingHeadlineText.textContent = `${batchLabel}RENDER STANDAR ${preset.label} ${preset.tag} (${styleObj.label})`;
+      loadingStagePill.textContent = `${batchLabel}TAHAP 1 / 4 • PENGATURAN KUALITAS STANDAR`;
+      loadingEtaBadge.textContent = 'Estimasi waktu: menyiapkan proses resize video...';
+      loadingSubtext.textContent = 'Pemrosesan lokal tanpa AI: resize standar dan penyesuaian warna ringan.';
       setVideoProgress(5);
 
-      const result = await renderMasterFrameByFrame(item, preset, styleObj, aiParams.sharpAmount, batchLabel);
+      const result = await renderMasterFrameByFrame(item, preset, styleObj, 0.35, batchLabel);
       await consumeAccountVideoTokens(preset.tokenCost);
 
       if (item.enhancedUrl) URL.revokeObjectURL(item.enhancedUrl);
