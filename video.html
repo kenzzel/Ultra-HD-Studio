@@ -979,16 +979,12 @@
       return webmBlob;
     }
 
-    // Advanced deterministic NON-AI image pipeline.
-    // Uses staged high-quality resampling and restrained local finishing; it never
-    // invents detail, calls a model, or sends frames to a remote service.
+    // Engine Render yang Dioptimalkan (Bebas Lag & Tanpa Filter Blur per Frame)
     const masterGpuEngine = (() => {
       const ctx = glMasterCanvas.getContext('2d', { alpha: false, desynchronized: true });
       if (!ctx) return null;
       let passA = document.createElement('canvas');
       let passB = document.createElement('canvas');
-      const detailCanvas = document.createElement('canvas');
-      const detailCtx = detailCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
       const get2d = (canvas) => canvas.getContext('2d', { alpha: false, desynchronized: true });
       const ctxA = get2d(passA);
       const ctxB = get2d(passB);
@@ -996,7 +992,7 @@
         if (canvas.width !== w) canvas.width = w;
         if (canvas.height !== h) canvas.height = h;
         context.imageSmoothingEnabled = true;
-        context.imageSmoothingQuality = 'high';
+        context.imageSmoothingQuality = 'medium';
       };
       return {
         resetSequence() {},
@@ -1008,10 +1004,8 @@
           const style = styleObj || STYLE_PRESETS.natural;
           const contrast = Number.isFinite(style.contrast) ? style.contrast : 1;
           const saturation = Number.isFinite(style.saturation) ? style.saturation : 1;
-          const grade = `contrast(${Math.max(0.92, Math.min(1.10, contrast))}) saturate(${Math.max(0.88, Math.min(1.12, saturation))})`;
+          const grade = `contrast(${Math.max(0.95, Math.min(1.08, contrast))}) saturate(${Math.max(0.92, Math.min(1.08, saturation))})`;
 
-          // For large downscales, reduce in bounded stages to retain more edge
-          // information than a single extreme browser resize.
           let current = videoEl;
           let cw = srcW;
           let ch = srcH;
@@ -1031,39 +1025,10 @@
           ctx.save();
           ctx.clearRect(0, 0, outW, outH);
           ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
+          ctx.imageSmoothingQuality = 'medium';
           ctx.filter = grade;
           ctx.drawImage(current, 0, 0, cw, ch, 0, 0, outW, outH);
           ctx.restore();
-
-          // Stronger non-AI edge sharpening: build a high-pass layer from
-          // the difference between the image and a softly blurred copy, then
-          // blend it back in both light and dark directions. This is a real
-          // spatial sharpening pass (not a contrast-only/self-overlay trick).
-          // Amount is deliberately capped to reduce halos and amplified noise.
-          const detail = Math.max(0, Math.min(0.82, Number(sharpAmount) || 0));
-          if (detail > 0.005 && detailCtx) {
-            if (detailCanvas.width !== outW) detailCanvas.width = outW;
-            if (detailCanvas.height !== outH) detailCanvas.height = outH;
-            detailCtx.save();
-            detailCtx.clearRect(0, 0, outW, outH);
-            detailCtx.filter = 'blur(1.15px)';
-            detailCtx.drawImage(glMasterCanvas, 0, 0, outW, outH);
-            detailCtx.filter = 'none';
-            detailCtx.globalCompositeOperation = 'difference';
-            detailCtx.drawImage(glMasterCanvas, 0, 0, outW, outH);
-            detailCtx.restore();
-
-            // Brighten edge transitions, then reinforce their darker side.
-            ctx.save();
-            ctx.globalAlpha = Math.min(0.72, detail * 0.78);
-            ctx.globalCompositeOperation = 'screen';
-            ctx.drawImage(detailCanvas, 0, 0, outW, outH);
-            ctx.globalCompositeOperation = 'multiply';
-            ctx.globalAlpha = Math.min(0.42, detail * 0.46);
-            ctx.drawImage(detailCanvas, 0, 0, outW, outH);
-            ctx.restore();
-          }
           return glMasterCanvas;
         }
       };
@@ -1307,9 +1272,6 @@
       }
       syncVideoTokenUI();
     }
-
-    // HD-in Auto intentionally uses local standard processing only.
-    // AI request and remote frame-analysis helpers have been removed.
 
     function syncPlayStopButtonUI() {
       if (stageVideoPlayer.paused || stageVideoPlayer.ended) {
@@ -1654,8 +1616,6 @@
       syncPlayStopButtonUI();
     }
 
-    // Simpan dengan ekstensi yang sesuai MIME asli hasil encoder. Tidak pernah
-    // mengganti nama WebM menjadi MP4 karena itu bukan konversi format.
     stageDownloadBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       const cur = getCurrentVideo();
@@ -1740,8 +1700,6 @@
 
     function getSafeMimeTypes() {
       if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return [];
-      // Utamakan MP4/H.264 bila browser benar-benar mendukungnya.
-      // Jika tidak, gunakan WebM dan simpan sebagai .webm secara jujur.
       return [
         'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
         'video/mp4;codecs=avc1.42E01E',
@@ -1796,7 +1754,6 @@
         const tolerance = 0.12;
         const closeEnough = () => Math.abs((videoEl.currentTime || 0) - clamped) <= tolerance;
 
-        // Fast path: the requested frame is already decoded and ready.
         if (closeEnough() && videoEl.readyState >= 2 && !videoEl.seeking) {
           resolve();
           return;
@@ -1832,13 +1789,10 @@
         };
         const checkReady = () => {
           if (done) return;
-          // Do not require a `seeked` event: some Android Chromium decoders
-          // update currentTime/readyState correctly but omit that event.
           if (!videoEl.seeking && videoEl.readyState >= 2 && closeEnough()) {
             finish();
             return;
           }
-          // A few decoders report HAVE_CURRENT_DATA just after the seek event.
           if (performance.now() - startedAt > 1200 &&
               !videoEl.seeking && videoEl.readyState >= 2 &&
               Math.abs((videoEl.currentTime || 0) - clamped) <= 0.25) {
@@ -1853,8 +1807,6 @@
         videoEl.addEventListener('timeupdate', checkReady);
         videoEl.addEventListener('error', onError, { once: true });
 
-        // Polling fallback is more reliable than waiting only for seeked or
-        // requestVideoFrameCallback on paused Android devices.
         pollId = setInterval(checkReady, 60);
         const rafCheck = () => {
           checkReady();
@@ -1868,7 +1820,6 @@
 
         try {
           videoEl.currentTime = clamped;
-          // Some browsers don't dispatch an event when seeking to the same frame.
           checkReady();
         } catch (err) {
           fail(err);
@@ -1952,9 +1903,6 @@
         const useStab = Boolean(itemObj.useStabilizer);
         const useWm = Boolean(itemObj.useWatermark);
 
-        // Siapkan decoder sebelum memasang URL agar event error/metadata tidak terlewat.
-        // URL dibuat dari File lokal (blob:), jadi CORS tidak diperlukan dan pada
-        // beberapa Chromium Android atribut crossorigin justru memicu kegagalan load.
         hiddenSourceVideo.pause();
         hiddenSourceVideo.onloadedmetadata = null;
         hiddenSourceVideo.onloadeddata = null;
@@ -1990,7 +1938,6 @@
           let audioHandle = null;
 
           try {
-            // Pastikan decoder sudah memiliki data frame, bukan hanya metadata.
             if (hiddenSourceVideo.readyState < 2) {
               await new Promise((resolveFrame, rejectFrame) => {
                 const frameTimer = setTimeout(() => {
@@ -2021,8 +1968,6 @@
             const { outW, outH } = computeTargetDimensions(srcW, srcH, preset.targetLong, preset.targetShort);
 
             const targetFps = preset.fps;
-            const totalFrames = Math.max(2, Math.ceil(duration * targetFps));
-            const frameIntervalMs = 1000 / targetFps;
 
             videoCanvas.width = outW;
             videoCanvas.height = outH;
@@ -2035,13 +1980,11 @@
 
             audioHandle = await extractOriginalAudioTrack(sourceUrl, effectiveStart, duration);
 
-            const canvasStream = videoCanvas.captureStream(0);
+            const canvasStream = videoCanvas.captureStream(targetFps);
             const videoTrack = canvasStream.getVideoTracks()[0];
             const combinedStream = new MediaStream();
             combinedStream.addTrack(videoTrack);
-            if (audioHandle && audioHandle.track) {
-              combinedStream.addTrack(audioHandle.track);
-            }
+            if (audioHandle && audioHandle.track) combinedStream.addTrack(audioHandle.track);
 
             let recorder = null;
             let chosenMime = '';
@@ -2057,82 +2000,126 @@
                 break;
               } catch (e) {}
             }
-            if (!recorder) {
-              recorder = new MediaRecorder(combinedStream);
-            }
+            if (!recorder) recorder = new MediaRecorder(combinedStream);
 
             const chunks = [];
             recorder.ondataavailable = (ev) => {
               if (ev.data && ev.data.size > 0) chunks.push(ev.data);
             };
-
             const stoppedPromise = new Promise((resStop, rejStop) => {
               recorder.onerror = (ev) => rejStop(ev.error || new Error('Encoder error'));
               recorder.onstop = () => resStop();
             });
 
-            loadingStagePill.textContent = `${batchPrefixText}TAHAP 3 / 4 • RENDER PRESISI (${totalFrames} FRAME)`;
-            recorder.start(500);
-
-            const renderStartTime = performance.now();
+            loadingStagePill.textContent = `${batchPrefixText}TAHAP 3 / 4 • RENDER VIDEO REAL-TIME`;
+            loadingSubtext.textContent = `Memproses ${outW}×${outH} pada playback 1× agar durasi dan audio tetap sinkron...`;
+            setVideoProgress(8);
 
             await seekVideoToExactTime(hiddenSourceVideo, effectiveStart);
-            const surf0 = masterGpuEngine
-              ? masterGpuEngine.renderMasterFrame(hiddenSourceVideo, srcW, srcH, outW, outH, preset, sharpAmount, styleObj)
-              : hiddenSourceVideo;
-            paintComposedFrame(surf0, hiddenSourceVideo, outW, outH, useStab, useWm);
-            if (videoTrack.requestFrame) videoTrack.requestFrame();
+            hiddenSourceVideo.pause();
+            hiddenSourceVideo.playbackRate = 1;
 
-            if (audioHandle) audioHandle.startPlayback();
-
-            for (let f = 1; f < totalFrames; f++) {
-              const frameTimestamp = effectiveStart + (f / targetFps);
-              const stepBegin = performance.now();
-
-              await seekVideoToExactTime(hiddenSourceVideo, frameTimestamp);
-
-              const surfF = masterGpuEngine
-                ? masterGpuEngine.renderMasterFrame(hiddenSourceVideo, srcW, srcH, outW, outH, preset, sharpAmount, styleObj)
+            const drawCurrentFrame = () => {
+              const surf = masterGpuEngine
+                ? masterGpuEngine.renderMasterFrame(hiddenSourceVideo, srcW, srcH, outW, outH, preset, 0, styleObj)
                 : hiddenSourceVideo;
-              paintComposedFrame(surfF, hiddenSourceVideo, outW, outH, useStab, useWm);
-
-              const elapsedInStep = performance.now() - stepBegin;
-              if (elapsedInStep < frameIntervalMs) {
-                await new Promise(r => setTimeout(r, frameIntervalMs - elapsedInStep));
-              }
-
+              paintComposedFrame(surf, hiddenSourceVideo, outW, outH, useStab, useWm);
               if (videoTrack.requestFrame) videoTrack.requestFrame();
+            };
+            drawCurrentFrame();
 
-              if (f % 3 === 0 || f === totalFrames - 1) {
-                const ratio = f / (totalFrames - 1);
-                setVideoProgress(8 + ratio * 84);
-
-                const elapsedTotalSec = (performance.now() - renderStartTime) / 1000;
-                const avgSecPerFrame = elapsedTotalSec / f;
-                const remainingFrames = totalFrames - 1 - f;
-                const etaStr = formatEtaText(remainingFrames * avgSecPerFrame);
-
-                loadingEtaBadge.textContent = etaStr;
-                const statusLine = `${batchPrefixText}Frame ${f + 1}/${totalFrames} (${Math.round(ratio * 100)}%) • ${outW}×${outH} (${styleObj.label})`;
+            let renderedFrames = 0;
+            let rafId = 0;
+            let videoFrameCallbackId = null;
+            let renderError = null;
+            const renderStartTime = performance.now();
+            let lastProgressAt = 0;
+            const updateRenderProgress = () => {
+              renderedFrames++;
+              const ratio = Math.min(1, Math.max(0, (hiddenSourceVideo.currentTime - effectiveStart) / duration));
+              setVideoProgress(8 + ratio * 84);
+              if (performance.now() - lastProgressAt > 500) {
+                lastProgressAt = performance.now();
+                const statusLine = `${batchPrefixText}Frame ${renderedFrames} • ${Math.round(ratio * 100)}% • ${outW}×${outH} (${styleObj.label})`;
                 loadingSubtext.textContent = statusLine;
-                oledSaverDetail.textContent = `${statusLine}\n${etaStr}`;
+                oledSaverDetail.textContent = `${statusLine}\n${formatEtaText(Math.max(0, duration * (1 - ratio)))}`;
               }
+            };
+            const renderOnPresentedFrame = () => {
+              if (recorder.state === 'inactive' || hiddenSourceVideo.ended || renderError) return;
+              try {
+                drawCurrentFrame();
+                updateRenderProgress();
+              } catch (e) { renderError = e; }
+            };
+
+            recorder.start(1000);
+            if (audioHandle) audioHandle.startPlayback();
+            const endedPromise = new Promise((resolveEnded, rejectEnded) => {
+              const onEnded = () => { cleanupPlayback(); resolveEnded(); };
+              const onTimeUpdate = () => {
+                if (hiddenSourceVideo.currentTime >= effectiveStart + duration - 0.04) {
+                  hiddenSourceVideo.pause();
+                  cleanupPlayback();
+                  resolveEnded();
+                }
+              };
+              const onPlaybackError = () => { cleanupPlayback(); rejectEnded(new Error('Playback sumber berhenti karena decoder mengalami error.')); };
+              const cleanupPlayback = () => {
+                hiddenSourceVideo.removeEventListener('ended', onEnded);
+                hiddenSourceVideo.removeEventListener('timeupdate', onTimeUpdate);
+                hiddenSourceVideo.removeEventListener('error', onPlaybackError);
+                if (rafId) cancelAnimationFrame(rafId);
+                if (videoFrameCallbackId !== null && hiddenSourceVideo.cancelVideoFrameCallback) {
+                  try { hiddenSourceVideo.cancelVideoFrameCallback(videoFrameCallbackId); } catch (_) {}
+                }
+              };
+              hiddenSourceVideo.addEventListener('ended', onEnded, { once: true });
+              hiddenSourceVideo.addEventListener('timeupdate', onTimeUpdate);
+              hiddenSourceVideo.addEventListener('error', onPlaybackError, { once: true });
+              const tick = () => {
+                if (hiddenSourceVideo.ended || recorder.state === 'inactive') return;
+                renderOnPresentedFrame();
+                if (!hiddenSourceVideo.requestVideoFrameCallback) rafId = requestAnimationFrame(tick);
+              };
+              if (hiddenSourceVideo.requestVideoFrameCallback) {
+                const onVideoFrame = () => {
+                  renderOnPresentedFrame();
+                  if (!hiddenSourceVideo.ended && recorder.state !== 'inactive') {
+                    videoFrameCallbackId = hiddenSourceVideo.requestVideoFrameCallback(onVideoFrame);
+                  }
+                };
+                videoFrameCallbackId = hiddenSourceVideo.requestVideoFrameCallback(onVideoFrame);
+              } else {
+                rafId = requestAnimationFrame(tick);
+              }
+              const safetyTimer = setTimeout(() => {
+                if (!hiddenSourceVideo.ended) {
+                  cleanupPlayback();
+                  rejectEnded(new Error('Playback render melewati batas waktu. Coba turunkan resolusi target.'));
+                }
+              }, Math.ceil(duration * 1000) + 60000);
+              endedPromiseCleanup = () => clearTimeout(safetyTimer);
+            });
+
+            let endedPromiseCleanup = () => {};
+            try {
+              await hiddenSourceVideo.play();
+              await endedPromise;
+            } finally {
+              endedPromiseCleanup();
+              if (rafId) cancelAnimationFrame(rafId);
             }
+            if (renderError) throw renderError;
 
-            loadingStagePill.textContent = `${batchPrefixText}TAHAP 4 / 4 • FINALISASI HEADER & AUDIO`;
-            loadingEtaBadge.textContent = 'Mengunci durasi video & kualitas akhir...';
-            loadingSubtext.textContent = 'Menyimpan aliran bitstream resolusi tinggi...';
+            loadingStagePill.textContent = `${batchPrefixText}TAHAP 4 / 4 • FINALISASI VIDEO & AUDIO`;
+            loadingEtaBadge.textContent = 'Menyelesaikan file video...';
+            loadingSubtext.textContent = 'Menutup rekaman dan menyimpan durasi hasil render...';
             setVideoProgress(93);
-
-            await new Promise(r => setTimeout(r, 300));
             if (recorder.state !== 'inactive') recorder.stop();
             await stoppedPromise;
-
             if (audioHandle) audioHandle.stopAndClose();
-
-            if (chunks.length === 0) {
-              throw new Error('Hasil rekaman kosong');
-            }
+            if (chunks.length === 0) throw new Error('Hasil rekaman kosong');
 
             const finalMime = recorder.mimeType || chosenMime || 'video/webm';
             const outExt = finalMime.includes('mp4') ? 'mp4' : 'webm';
@@ -2150,7 +2137,6 @@
             reject(err);
           }
         };
-        // Assign only after handlers are installed (important on fast local blob URLs).
         hiddenSourceVideo.src = sourceUrl;
         hiddenSourceVideo.load();
       });
@@ -2176,7 +2162,7 @@
       loadingSubtext.textContent = 'Pemrosesan lokal tanpa AI: resize standar dan penyesuaian warna ringan.';
       setVideoProgress(5);
 
-      const result = await renderMasterFrameByFrame(item, preset, styleObj, 0.35, batchLabel);
+      const result = await renderMasterFrameByFrame(item, preset, styleObj, 0, batchLabel);
       await consumeAccountVideoTokens(preset.tokenCost);
 
       if (item.enhancedUrl) URL.revokeObjectURL(item.enhancedUrl);
