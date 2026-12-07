@@ -979,7 +979,6 @@
       return webmBlob;
     }
 
-    // Engine Render yang Dioptimalkan (Bebas Lag & Tanpa Filter Blur per Frame)
     const masterGpuEngine = (() => {
       const ctx = glMasterCanvas.getContext('2d', { alpha: false, desynchronized: true });
       if (!ctx) return null;
@@ -1903,6 +1902,9 @@
         const useStab = Boolean(itemObj.useStabilizer);
         const useWm = Boolean(itemObj.useWatermark);
 
+        // Deklarasikan variabel cleanup di awal agar aman dari Temporal Dead Zone
+        let endedPromiseCleanup = () => {};
+
         hiddenSourceVideo.pause();
         hiddenSourceVideo.onloadedmetadata = null;
         hiddenSourceVideo.onloadeddata = null;
@@ -2099,10 +2101,10 @@
                   rejectEnded(new Error('Playback render melewati batas waktu. Coba turunkan resolusi target.'));
                 }
               }, Math.ceil(duration * 1000) + 60000);
+              
               endedPromiseCleanup = () => clearTimeout(safetyTimer);
             });
 
-            let endedPromiseCleanup = () => {};
             try {
               await hiddenSourceVideo.play();
               await endedPromise;
